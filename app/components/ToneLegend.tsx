@@ -9,7 +9,7 @@ import type { Tone } from "../lib/types";
 /**
  * Interactive 6-tone reference: tap any tone tile to hear its pitch contour!
  */
-export function ToneLegend({ compact = false }: { compact?: boolean }) {
+export function ToneLegend() {
   const [playingTone, setPlayingTone] = useState<Tone | null>(null);
 
   async function hearTone(tone: Tone) {
@@ -54,8 +54,7 @@ export function ToneLegend({ compact = false }: { compact?: boolean }) {
                     </span>
                   </div>
                   <div className="truncate text-[11px] text-stone-600 dark:text-stone-400">
-                    {info.contour}
-                    {compact ? null : ` · ${info.example.english}`}
+                    {info.contour} · {info.example.english}
                   </div>
                 </div>
                 <span className="text-xs opacity-70" aria-hidden="true">

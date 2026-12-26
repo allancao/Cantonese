@@ -109,6 +109,7 @@ test.describe("JyutPlay Standards, Chronological Gates, 50% Speed & Repetition",
     await page.goto("/levels/1/session?stage=1&reps=1");
     const container = page.getByTestId("session-container");
     await expect(container).toBeVisible();
+    await expect(page.getByTestId("tone-tile-1")).toContainText("poem");
 
     for (let guard = 0; guard < 20; guard += 1) {
       if (await page.getByTestId("session-complete").isVisible()) break;
@@ -122,8 +123,14 @@ test.describe("JyutPlay Standards, Chronological Gates, 50% Speed & Repetition",
         kind === "dialogue-reply" ||
         kind === "tone-quiz"
       ) {
+        if (kind === "dialogue-reply") {
+          await expect(page.getByTestId("dialogue-english-prompt")).toBeVisible();
+        }
         await page.locator('[data-correct="true"]').first().click();
         await expect(page.getByTestId("step-feedback")).toHaveAttribute("data-verdict", "correct");
+        if (kind === "pick-cantonese") {
+          await expect(page.locator('[data-testid^="option-english-"]').first()).toBeVisible();
+        }
         await page.getByTestId("next-step-btn").click();
       } else if (kind === "match-pairs") {
         // Verify all match-pairs tiles share uniform height across both columns

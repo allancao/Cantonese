@@ -142,7 +142,6 @@ export function DictationSession({ level }: { level: number }) {
 
   // Interactive step-local states
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
-  const [showDialogueHint, setShowDialogueHint] = useState(false);
 
   // Match Pairs state
   const [selectedLeftId, setSelectedLeftId] = useState<string | null>(null);
@@ -216,7 +215,6 @@ export function DictationSession({ level }: { level: number }) {
       retriedWordIdsRef.current = new Set();
       setCompletion(null);
       setSelectedOptionId(null);
-      setShowDialogueHint(false);
       setPickedTileIds([]);
       setAnswer("");
       setMicError(null);
@@ -381,7 +379,6 @@ export function DictationSession({ level }: { level: number }) {
     setMicErrorCode(null);
     setFeedback(null);
     setSelectedOptionId(null);
-    setShowDialogueHint(false);
     setPickedTileIds([]);
     setAnswer("");
     setTextOnly(false);
@@ -974,7 +971,15 @@ export function DictationSession({ level }: { level: number }) {
                     <span className="text-2xl" aria-hidden="true">
                       {opt.emoji}
                     </span>
-                    <span className="text-sm font-bold">{opt.english}</span>
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-sm font-bold">{opt.english}</span>
+                      {feedback ? (
+                        <span className="mt-0.5 block text-xs font-medium text-stone-500 dark:text-stone-400">
+                          {opt.jyutping}{" "}
+                          <span className="font-han">{opt.traditional}</span>
+                        </span>
+                      ) : null}
+                    </div>
                   </button>
                 );
               })}
@@ -1005,6 +1010,11 @@ export function DictationSession({ level }: { level: number }) {
               <h2 className="mt-1.5 text-xl font-black text-stone-900 dark:text-stone-100">
                 &ldquo;{step.word.english}&rdquo;
               </h2>
+              {step.word.literal ? (
+                <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400">
+                  Literally: &ldquo;{step.word.literal}&rdquo;
+                </p>
+              ) : null}
             </div>
 
             <div className="mt-5 grid grid-cols-1 gap-2.5">
@@ -1065,6 +1075,14 @@ export function DictationSession({ level }: { level: number }) {
                         {opt.traditional}
                       </span>
                     </div>
+                    {feedback ? (
+                      <span
+                        data-testid={`option-english-${opt.id}`}
+                        className="text-xs font-semibold text-stone-600 dark:text-stone-300"
+                      >
+                        {opt.emoji} {opt.english}
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}
@@ -1138,6 +1156,11 @@ export function DictationSession({ level }: { level: number }) {
                       <span className="mt-0.5 font-han text-xs text-stone-400 dark:text-stone-500">
                         {leftWord.traditional}
                       </span>
+                      {leftMatched ? (
+                        <span className="mt-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                          {leftWord.english}
+                        </span>
+                      ) : null}
                     </button>
 
                     {rightWord ? (
@@ -1196,6 +1219,11 @@ export function DictationSession({ level }: { level: number }) {
               <h2 className="mt-1 text-lg font-black text-stone-900 dark:text-stone-100">
                 &ldquo;{step.word.english}&rdquo;
               </h2>
+              {step.word.literal ? (
+                <p className="mt-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+                  Word order hint: &ldquo;{step.word.literal}&rdquo;
+                </p>
+              ) : null}
               <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
                 <button
                   type="button"
@@ -1235,7 +1263,10 @@ export function DictationSession({ level }: { level: number }) {
                       <span className="block text-sm font-extrabold text-violet-900 dark:text-violet-200">
                         {tile.jyutping}
                       </span>
-                      <span className="block font-han text-xs text-violet-600/80 dark:text-violet-400">
+                      <span className="block text-[11px] font-semibold text-violet-700 dark:text-violet-300">
+                        {tile.english}
+                      </span>
+                      <span className="block font-han text-[11px] text-violet-500/80 dark:text-violet-400/80">
                         {tile.traditional}
                       </span>
                     </button>
@@ -1267,7 +1298,10 @@ export function DictationSession({ level }: { level: number }) {
                     <span className="block text-sm font-extrabold text-stone-900 dark:text-stone-100">
                       {tile.jyutping}
                     </span>
-                    <span className="block font-han text-xs text-stone-400 dark:text-stone-500">
+                    <span className="block text-[11px] font-semibold text-stone-600 dark:text-stone-300">
+                      {tile.english}
+                    </span>
+                    <span className="block font-han text-[11px] text-stone-400 dark:text-stone-500">
                       {tile.traditional}
                     </span>
                   </button>
@@ -1363,19 +1397,12 @@ export function DictationSession({ level }: { level: number }) {
                 <p className="mt-1 font-han text-sm text-stone-500 dark:text-stone-400">
                   {step.dialogue.promptTraditional}
                 </p>
-                {showDialogueHint || feedback ? (
-                  <p className="mt-2 border-t border-emerald-200/80 pt-1.5 text-xs font-semibold text-stone-700 dark:border-emerald-900 dark:text-stone-300">
-                    &ldquo;{step.dialogue.promptEnglish}&rdquo;
-                  </p>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setShowDialogueHint(true)}
-                    className="mt-2 text-xs font-bold text-emerald-700 underline dark:text-emerald-400"
-                  >
-                    Show English translation
-                  </button>
-                )}
+                <p
+                  data-testid="dialogue-english-prompt"
+                  className="mt-2 border-t border-emerald-200/80 pt-1.5 text-xs font-semibold text-stone-700 dark:border-emerald-900 dark:text-stone-300"
+                >
+                  &ldquo;{step.dialogue.promptEnglish}&rdquo;
+                </p>
               </div>
             </div>
 
@@ -1525,7 +1552,7 @@ export function DictationSession({ level }: { level: number }) {
                     <div className="min-w-0">
                       <div className={`text-sm font-extrabold ${info.text}`}>Tone {toneChoice}</div>
                       <div className="truncate text-[11px] font-medium text-stone-600 dark:text-stone-400">
-                        {info.contour}
+                        {info.contour} · {info.example.jyutping} ({info.example.english})
                       </div>
                     </div>
                   </button>
@@ -1547,6 +1574,11 @@ export function DictationSession({ level }: { level: number }) {
             <p className="mt-1 text-base font-extrabold text-stone-900 dark:text-stone-100">
               {step.word.english}
             </p>
+            {step.word.literal ? (
+              <p className="mt-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+                Literally: &ldquo;{step.word.literal}&rdquo;
+              </p>
+            ) : null}
 
             <div className="mt-3 rounded-2xl border border-stone-200 bg-stone-50/80 p-3.5 dark:border-slate-800 dark:bg-slate-950/60">
               <div className="flex flex-wrap justify-center gap-1.5 text-lg">
@@ -1657,9 +1689,11 @@ export function DictationSession({ level }: { level: number }) {
               </button>
               <SpeedCycleButton speed={speed} onCycle={() => undefined} />
             </div>
-            <p className="mt-2.5 text-center text-xs text-stone-500 dark:text-stone-400">
-              Hint: {step.word.emoji} {step.word.english} — type Jyutping (e.g.{" "}
-              <code>nei5 hou2</code>) or characters.
+            <p className="mt-3 text-center text-base font-extrabold text-stone-900 dark:text-stone-100">
+              {step.word.emoji} &ldquo;{step.word.english}&rdquo;
+            </p>
+            <p className="mt-1 text-center text-xs text-stone-500 dark:text-stone-400">
+              Type Jyutping (e.g. <code>nei5 hou2</code>) or characters.
             </p>
 
             <form
@@ -1890,7 +1924,7 @@ export function DictationSession({ level }: { level: number }) {
       ) : null}
 
       <div className="mt-6">
-        <ToneLegend compact />
+        <ToneLegend />
       </div>
     </div>
   );
