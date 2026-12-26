@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { LevelCard } from "./components/LevelCard";
 import { PassportBar } from "./components/PassportBar";
 import { ProfileBar } from "./components/ProfileBar";
-import { ScriptToggle } from "./components/ScriptToggle";
 import { SoundGuide } from "./components/SoundGuide";
 import { PROGRESS_EVENT } from "./components/SyncInit";
 import { ToneLegend } from "./components/ToneLegend";
@@ -60,11 +59,10 @@ export default function HomePage() {
         <SoundGuide />
       </div>
 
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-3">
         <h2 className="text-sm font-extrabold uppercase tracking-wider text-stone-500 dark:text-stone-400">
           Conversational Scenes
         </h2>
-        <ScriptToggle className="w-full sm:w-64" />
       </div>
 
       <div className="space-y-3.5">

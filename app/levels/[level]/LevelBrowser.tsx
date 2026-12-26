@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { JyutpingSyllable } from "../../components/JyutpingSyllable";
 import { ProfileBar } from "../../components/ProfileBar";
-import { ScriptToggle, useScriptPreference } from "../../components/ScriptToggle";
 import { PROGRESS_EVENT } from "../../components/SyncInit";
 import { playAudioById, playWord } from "../../lib/audio";
 import { PROFILE_EVENT } from "../../lib/profiles";
@@ -30,7 +29,6 @@ const EMPTY: ProgressState = emptyProgress();
 export function LevelBrowser({ level }: { level: number }) {
   const [progress, setProgress] = useState<ProgressState>(EMPTY);
   const [playingId, setPlayingId] = useState<string | null>(null);
-  const script = useScriptPreference();
 
   useEffect(() => {
     const refresh = () => setProgress(loadProgress());
@@ -93,10 +91,10 @@ export function LevelBrowser({ level }: { level: number }) {
               {meta.name}
             </h1>
             <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
-              <span className="font-han text-sm text-stone-700 dark:text-stone-300">
-                {meta.cantoneseTitle}
+              <span className="font-semibold text-stone-700 dark:text-stone-200">
+                {meta.cantoneseJyutping}
               </span>{" "}
-              · {meta.cantoneseJyutping}
+              · <span className="font-han text-stone-400 dark:text-stone-500">{meta.cantoneseTitle}</span>
             </p>
             <p className="mt-2 text-sm text-stone-600 dark:text-stone-300">{meta.description}</p>
           </div>
@@ -138,12 +136,9 @@ export function LevelBrowser({ level }: { level: number }) {
         </div>
       </header>
 
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-semibold text-stone-500 dark:text-stone-400">
-          Tap any phrase below to hear native Hong Kong audio!
-        </p>
-        <ScriptToggle className="w-full sm:w-64" />
-      </div>
+      <p className="mb-3 text-xs font-semibold text-stone-500 dark:text-stone-400">
+        Tap any phrase below to hear native Hong Kong audio!
+      </p>
 
       <div className="space-y-5">
         {categories.map((category) => (
@@ -202,12 +197,7 @@ export function LevelBrowser({ level }: { level: number }) {
                           </div>
 
                           <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                            {script === "characters" ? (
-                              <span className="font-han text-xl font-medium text-stone-900 dark:text-stone-100">
-                                {word.traditional}
-                              </span>
-                            ) : null}
-                            <span className="flex flex-wrap items-center gap-1 text-xs">
+                            <span className="flex flex-wrap items-center gap-1 text-sm">
                               {parseJyutping(word.jyutping).map((syllable, index) => (
                                 <JyutpingSyllable
                                   key={`${word.id}-${index}`}
@@ -216,11 +206,9 @@ export function LevelBrowser({ level }: { level: number }) {
                                 />
                               ))}
                             </span>
-                            {script === "jyutping" ? (
-                              <span className="font-han text-base text-stone-500 dark:text-stone-400">
-                                {word.traditional}
-                              </span>
-                            ) : null}
+                            <span className="font-han text-base text-stone-400 dark:text-stone-500">
+                              {word.traditional}
+                            </span>
                           </div>
 
                           {word.literal || word.tip ? (
@@ -282,17 +270,20 @@ export function LevelBrowser({ level }: { level: number }) {
                         {isPlaying ? "🔊 Playing" : "▶ Hear"}
                       </button>
                     </div>
-                    <p className="mt-2 font-han text-base font-medium text-stone-900 dark:text-stone-100">
-                      &ldquo;{dlg.promptTraditional}&rdquo;
+                    <p className="mt-2 text-sm font-bold text-stone-900 dark:text-stone-100">
+                      &ldquo;{dlg.promptJyutping}&rdquo;
                     </p>
-                    <p className="text-xs text-stone-500 dark:text-stone-400">
-                      {dlg.promptJyutping} — {dlg.promptEnglish}
+                    <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
+                      <span className="font-han">{dlg.promptTraditional}</span> — {dlg.promptEnglish}
                     </p>
                     {bestReply ? (
                       <p className="mt-2 rounded-xl bg-emerald-50 px-3 py-2 text-xs text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
                         <span className="font-bold">Natural reply:</span>{" "}
-                        <span className="font-han">{bestReply.traditional}</span> ({bestReply.jyutping}) —{" "}
-                        {bestReply.english}
+                        <span className="font-semibold">{bestReply.jyutping}</span>{" "}
+                        <span className="font-han text-emerald-700/80 dark:text-emerald-300/80">
+                          ({bestReply.traditional})
+                        </span>{" "}
+                        — {bestReply.english}
                       </p>
                     ) : null}
                   </div>

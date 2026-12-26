@@ -31,13 +31,10 @@ test.describe("JyutPlay Conversational Cantonese Platform", () => {
     await page.getByTestId("sound-guide-toggle").click();
     await expect(page.getByText('like "y" in yes')).toBeVisible();
 
-    // Script toggle on Home updates scene cards and stays single-line with >= 44px touch height
-    const charToggle = page.getByTestId("script-toggle-characters");
-    const charBox = await charToggle.boundingBox();
-    expect(charBox?.height ?? 0).toBeGreaterThanOrEqual(44);
-    expect(charBox?.height ?? 999).toBeLessThanOrEqual(52);
-    await page.getByTestId("script-toggle-jyutping").click();
+    // Jyutping leads with characters paired (no redundant script toggle)
+    await expect(page.getByTestId("script-toggle-characters")).toHaveCount(0);
     await expect(page.getByTestId("scene-card-1")).toContainText("gin3 min6 tung4 uk1 kei2");
+    await expect(page.getByTestId("scene-card-1")).toContainText("見面同屋企");
 
     // Tone legend tiles are interactive buttons
     await expect(page.getByTestId("tone-tile-1")).toBeVisible();
@@ -87,15 +84,10 @@ test.describe("JyutPlay Conversational Cantonese Platform", () => {
     await expect(page.getByTestId("phrase-btn-S1-011")).toContainText("baa1");
     await expect(page.getByTestId("phrase-btn-S1-015")).toContainText("細佬");
 
-    // Tap phrase to play audio
+    // Tap phrase to play audio and verify Jyutping + characters appear together
     await page.getByTestId("phrase-btn-S1-001").click();
-
-    // Script toggle switches to Jyutping-first cleanly
-    await page.getByTestId("script-toggle-jyutping").click();
-    await expect(page.getByTestId("script-toggle-jyutping")).toHaveAttribute(
-      "aria-pressed",
-      "true"
-    );
+    await expect(page.getByTestId("phrase-btn-S1-001")).toContainText("nei5");
+    await expect(page.getByTestId("phrase-btn-S1-001")).toContainText("你好");
 
     // Mini-conversations preview is present
     await expect(page.getByText("Auntie Mei", { exact: true })).toBeVisible();

@@ -1,7 +1,4 @@
-"use client";
-
 import Link from "next/link";
-import { useScriptPreference } from "./ScriptToggle";
 import type { LevelMeta, SceneAccent } from "../lib/types";
 
 const ACCENT_STYLES: Record<
@@ -62,7 +59,6 @@ export function LevelCard({
   stamped: boolean;
 }) {
   const accent = ACCENT_STYLES[meta.accent] ?? ACCENT_STYLES.rose;
-  const script = useScriptPreference();
 
   return (
     <div
@@ -107,21 +103,10 @@ export function LevelCard({
           </div>
 
           <p className="mt-0.5 text-xs font-medium text-stone-500 dark:text-stone-400">
-            {script === "jyutping" ? (
-              <>
-                <span className="font-semibold text-stone-700 dark:text-stone-200">
-                  {meta.cantoneseJyutping}
-                </span>{" "}
-                · <span className="font-han">{meta.cantoneseTitle}</span>
-              </>
-            ) : (
-              <>
-                <span className="font-han text-sm text-stone-700 dark:text-stone-300">
-                  {meta.cantoneseTitle}
-                </span>{" "}
-                · {meta.cantoneseJyutping}
-              </>
-            )}
+            <span className="font-semibold text-stone-700 dark:text-stone-200">
+              {meta.cantoneseJyutping}
+            </span>{" "}
+            · <span className="font-han text-stone-400 dark:text-stone-500">{meta.cantoneseTitle}</span>
           </p>
 
           <p className="mt-1.5 text-sm leading-snug text-stone-600 dark:text-stone-300">

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { JyutpingSyllable } from "../../../components/JyutpingSyllable";
-import { useScriptPreference } from "../../../components/ScriptToggle";
 import { PROGRESS_EVENT } from "../../../components/SyncInit";
 import { ToneContourGlyph } from "../../../components/ToneContourGlyph";
 import { ToneLegend } from "../../../components/ToneLegend";
@@ -80,7 +79,6 @@ function parseTrack(raw: string | null): SessionTrack {
 export function DictationSession({ level }: { level: number }) {
   const searchParams = useSearchParams();
   const track = parseTrack(searchParams.get("track"));
-  const script = useScriptPreference();
 
   const [steps, setSteps] = useState<ExerciseStep[] | null>(null);
   const [index, setIndex] = useState(0);
@@ -541,21 +539,14 @@ export function DictationSession({ level }: { level: number }) {
             </h2>
 
             <div className="mt-4 flex flex-col items-center gap-2">
-              {script === "characters" ? (
-                <p className="font-han text-4xl font-semibold text-stone-900 dark:text-stone-100">
-                  {step.word.traditional}
-                </p>
-              ) : null}
-              <div className="flex flex-wrap justify-center gap-1.5 text-lg">
+              <div className="flex flex-wrap justify-center gap-1.5 text-xl">
                 {parseJyutping(step.word.jyutping).map((syllable, pos) => (
                   <JyutpingSyllable key={`intro-${pos}`} syllable={syllable} />
                 ))}
               </div>
-              {script === "jyutping" ? (
-                <p className="font-han text-2xl text-stone-500 dark:text-stone-400">
-                  {step.word.traditional}
-                </p>
-              ) : null}
+              <p className="font-han text-xl text-stone-400 dark:text-stone-500">
+                {step.word.traditional}
+              </p>
             </div>
 
             <div className="mt-5 flex items-center justify-center gap-2.5">
@@ -771,21 +762,14 @@ export function DictationSession({ level }: { level: number }) {
                     className={`flex min-h-[60px] w-full flex-col items-start justify-center gap-1 rounded-2xl border-2 px-4 py-3 text-left transition active:scale-[0.99] ${style}`}
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      {script === "characters" ? (
-                        <span className="font-han text-xl font-semibold text-stone-900 dark:text-stone-100">
-                          {opt.traditional}
-                        </span>
-                      ) : null}
-                      <span className="flex flex-wrap gap-1 text-xs">
+                      <span className="flex flex-wrap gap-1 text-sm">
                         {parseJyutping(opt.jyutping).map((syl, pos) => (
                           <JyutpingSyllable key={`${opt.id}-${pos}`} syllable={syl} showGlyph={false} />
                         ))}
                       </span>
-                      {script === "jyutping" ? (
-                        <span className="font-han text-base text-stone-500 dark:text-stone-400">
-                          {opt.traditional}
-                        </span>
-                      ) : null}
+                      <span className="font-han text-base text-stone-400 dark:text-stone-500">
+                        {opt.traditional}
+                      </span>
                     </div>
                   </button>
                 );
@@ -833,11 +817,11 @@ export function DictationSession({ level }: { level: number }) {
                               : "border-stone-200 bg-white hover:border-amber-300 dark:border-slate-700 dark:bg-slate-800"
                       }`}
                     >
-                      <span className="font-han text-lg font-semibold leading-tight">
-                        {w.traditional}
-                      </span>
-                      <span className="mt-0.5 text-[11px] font-medium text-stone-500 dark:text-stone-400">
+                      <span className="text-sm font-extrabold leading-tight text-stone-900 dark:text-stone-100">
                         {w.jyutping}
+                      </span>
+                      <span className="mt-0.5 font-han text-xs text-stone-400 dark:text-stone-500">
+                        {w.traditional}
                       </span>
                     </button>
                   );
@@ -930,9 +914,11 @@ export function DictationSession({ level }: { level: number }) {
                       }}
                       className="animate-pop rounded-xl border-2 border-violet-400 bg-violet-50 px-3 py-2 text-center shadow-sm dark:border-violet-500 dark:bg-violet-950/60"
                     >
-                      <span className="block font-han text-base font-bold">{tile.traditional}</span>
-                      <span className="block text-[11px] font-medium text-violet-700 dark:text-violet-300">
+                      <span className="block text-sm font-extrabold text-violet-900 dark:text-violet-200">
                         {tile.jyutping}
+                      </span>
+                      <span className="block font-han text-xs text-violet-600/80 dark:text-violet-400">
+                        {tile.traditional}
                       </span>
                     </button>
                   );
@@ -960,9 +946,11 @@ export function DictationSession({ level }: { level: number }) {
                         : "border-stone-300 bg-white hover:border-violet-400 active:translate-y-0.5 active:border-b-2 dark:border-slate-700 dark:bg-slate-800"
                     }`}
                   >
-                    <span className="block font-han text-base font-bold">{tile.traditional}</span>
-                    <span className="block text-[11px] font-medium text-stone-500 dark:text-stone-400">
+                    <span className="block text-sm font-extrabold text-stone-900 dark:text-stone-100">
                       {tile.jyutping}
+                    </span>
+                    <span className="block font-han text-xs text-stone-400 dark:text-stone-500">
+                      {tile.traditional}
                     </span>
                   </button>
                 );
@@ -1035,11 +1023,13 @@ export function DictationSession({ level }: { level: number }) {
                     {playing ? "🔊 Playing…" : "🔊 Hear"}
                   </button>
                 </div>
-                <p className="mt-1.5 font-han text-xl font-bold text-stone-900 dark:text-stone-100">
+                <div className="mt-2 flex flex-wrap gap-1 text-base">
+                  {parseJyutping(step.dialogue.promptJyutping).map((syl, pos) => (
+                    <JyutpingSyllable key={`dlg-p-${pos}`} syllable={syl} showGlyph={false} />
+                  ))}
+                </div>
+                <p className="mt-1 font-han text-sm text-stone-500 dark:text-stone-400">
                   {step.dialogue.promptTraditional}
-                </p>
-                <p className="mt-0.5 text-xs font-medium text-stone-500 dark:text-stone-400">
-                  {step.dialogue.promptJyutping}
                 </p>
                 {showDialogueHint || feedback ? (
                   <p className="mt-2 border-t border-emerald-200/80 pt-1.5 text-xs font-semibold text-stone-700 dark:border-emerald-900 dark:text-stone-300">
@@ -1092,14 +1082,14 @@ export function DictationSession({ level }: { level: number }) {
                     }}
                     className={`w-full rounded-2xl border-2 px-4 py-3 text-left transition active:scale-[0.99] ${style}`}
                   >
-                    <p className="font-han text-lg font-bold text-stone-900 dark:text-stone-100">
-                      {opt.traditional}
-                    </p>
-                    <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
+                    <p className="text-sm font-extrabold text-stone-900 dark:text-stone-100">
                       {opt.jyutping}
                     </p>
-                    <p className="mt-0.5 text-xs font-semibold text-stone-700 dark:text-stone-300">
-                      {opt.english}
+                    <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
+                      <span className="font-han">{opt.traditional}</span> ·{" "}
+                      <span className="font-semibold text-stone-700 dark:text-stone-300">
+                        {opt.english}
+                      </span>
                     </p>
                   </button>
                 );
@@ -1235,7 +1225,7 @@ export function DictationSession({ level }: { level: number }) {
                   <JyutpingSyllable key={`sp-${pos}`} syllable={syl} />
                 ))}
               </div>
-              <p className="mt-2 font-han text-2xl font-semibold text-stone-800 dark:text-stone-200">
+              <p className="mt-2 font-han text-xl text-stone-500 dark:text-stone-400">
                 {step.word.traditional}
               </p>
             </div>
@@ -1430,7 +1420,7 @@ export function DictationSession({ level }: { level: number }) {
                   />
                 ))}
               </div>
-              <p className="mt-1.5 font-han text-2xl font-semibold text-stone-800 dark:text-stone-200">
+              <p className="mt-1.5 font-han text-xl text-stone-500 dark:text-stone-400">
                 {feedback.revealWord.traditional}
               </p>
               <p className="mt-0.5 text-xs font-semibold text-stone-600 dark:text-stone-400">
