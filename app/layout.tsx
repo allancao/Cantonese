@@ -4,24 +4,24 @@ import { SyncInit } from "./components/SyncInit";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Jyut Dictation — learn Cantonese by ear",
+  title: "JyutPlay — Playful Everyday Cantonese",
   description:
-    "Hear a Cantonese word, type what you heard, then check the characters, the tone-coloured Jyutping and the meaning.",
+    "Learn real conversational Cantonese from English with playful exercises, interactive mini-dialogues, tone visuals, and voice practice for kids and adults.",
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
-    { media: "(prefers-color-scheme: dark)", color: "#020617" },
+    { media: "(prefers-color-scheme: light)", color: "#FFFBF5" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B1120" },
   ],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-slate-50 font-sans text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+      <body className="min-h-screen bg-[#FFFBF5] font-sans text-stone-900 antialiased dark:bg-[#0B1120] dark:text-stone-100">
         <SyncInit />
-        <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:py-10">
+        <div className="mx-auto w-full max-w-2xl px-4 py-5 sm:py-8">
           {children}
           <Footer />
         </div>

@@ -1,0 +1,634 @@
+{
+  "dialogues": [
+    {
+      "id": "D1-01",
+      "level": 1,
+      "speakerName": "Auntie Mei",
+      "speakerEmoji": "👵",
+      "speakerVoice": "female",
+      "situation": "You run into Auntie Mei in the morning and she asks how you're doing.",
+      "promptTraditional": "早晨！好耐冇見，點呀？",
+      "promptJyutping": "zou2 san4 hou2 noi6 mou5 gin3 dim2 aa3",
+      "promptEnglish": "Good morning! Long time no see—how's it going?",
+      "correctOptionId": "a",
+      "options": [
+        {
+          "id": "a",
+          "traditional": "早晨！幾好呀！",
+          "jyutping": "zou2 san4 gei2 hou2 aa3",
+          "english": "Good morning! Pretty good!",
+          "explanation": "Warm and natural—return the 早晨 and reply 幾好呀!"
+        },
+        {
+          "id": "b",
+          "traditional": "拜拜！",
+          "jyutping": "baai1 baai3",
+          "english": "Bye-bye!",
+          "explanation": "You just arrived—save 拜拜 for when you leave!"
+        },
+        {
+          "id": "c",
+          "traditional": "唔該埋單！",
+          "jyutping": "m4 goi1 maai4 daan1",
+          "english": "Check, please!",
+          "explanation": "That's for paying at a restaurant, not greeting Auntie Mei!"
+        }
+      ]
+    },
+    {
+      "id": "D1-02",
+      "level": 1,
+      "speakerName": "Uncle Keung",
+      "speakerEmoji": "👨",
+      "speakerVoice": "male",
+      "situation": "Uncle Keung hands you a bright red birthday gift box!",
+      "promptTraditional": "呢個送俾你嘅！",
+      "promptJyutping": "ni1 go3 sung3 bei2 nei5 ge3",
+      "promptEnglish": "This is a present for you!",
+      "correctOptionId": "b",
+      "options": [
+        {
+          "id": "a",
+          "traditional": "唔該",
+          "jyutping": "m4 goi1",
+          "english": "Thanks (for a favour)",
+          "explanation": "Close! 唔該 is for service/favours—gifts always take 多謝!"
+        },
+        {
+          "id": "b",
+          "traditional": "多謝！",
+          "jyutping": "do1 ze6",
+          "english": "Thank you (for the gift)!",
+          "explanation": "Spot on! 多謝 is the right 'thank you' for presents and treats."
+        },
+        {
+          "id": "c",
+          "traditional": "點呀？",
+          "jyutping": "dim2 aa3",
+          "english": "How's it going?",
+          "explanation": "Better to thank him first with 多謝!"
+        }
+      ]
+    },
+    {
+      "id": "D1-03",
+      "level": 1,
+      "speakerName": "New Friend",
+      "speakerEmoji": "🧒",
+      "speakerVoice": "female",
+      "situation": "You meet a friendly classmate at the park.",
+      "promptTraditional": "你好！你叫咩名呀？",
+      "promptJyutping": "nei5 hou2 nei5 giu3 me1 meng2 aa3",
+      "promptEnglish": "Hello! What's your name?",
+      "correctOptionId": "a",
+      "options": [
+        {
+          "id": "a",
+          "traditional": "你好！我叫 Sam！",
+          "jyutping": "nei5 hou2 ngo5 giu3",
+          "english": "Hello! My name is Sam!",
+          "explanation": "Perfect! Use 我叫 (ngo5 giu3) followed by your name."
+        },
+        {
+          "id": "b",
+          "traditional": "好耐冇見！",
+          "jyutping": "hou2 noi6 mou5 gin3",
+          "english": "Long time no see!",
+          "explanation": "You just met them for the first time!"
+        },
+        {
+          "id": "c",
+          "traditional": "細佬！",
+          "jyutping": "sai3 lou2",
+          "english": "Younger brother!",
+          "explanation": "That means younger brother rather than introducing yourself."
+        }
+      ]
+    },
+    {
+      "id": "D2-01",
+      "level": 2,
+      "speakerName": "Grandma",
+      "speakerEmoji": "👵",
+      "speakerVoice": "female",
+      "situation": "You walk into Grandma's house around lunchtime.",
+      "promptTraditional": "返嚟啦？你食咗飯未呀？",
+      "promptJyutping": "faan1 lai4 laa3 nei5 sik6 zo2 faan6 mei6 aa3",
+      "promptEnglish": "You're back? Have you eaten yet?",
+      "correctOptionId": "b",
+      "options": [
+        {
+          "id": "a",
+          "traditional": "唔該埋單！",
+          "jyutping": "m4 goi1 maai4 daan1",
+          "english": "Check, please!",
+          "explanation": "Haha, Grandma doesn't charge for lunch!"
+        },
+        {
+          "id": "b",
+          "traditional": "未呀，好肚餓呀！",
+          "jyutping": "mei6 aa3 hou2 tou5 ngo6 aa3",
+          "english": "Not yet—I'm so hungry!",
+          "explanation": "Grandma will love hearing that! 未呀 = not yet, 肚餓呀 = hungry."
+        },
+        {
+          "id": "c",
+          "traditional": "拜拜！",
+          "jyutping": "baai1 baai3",
+          "english": "Bye-bye!",
+          "explanation": "Don't leave before eating!"
+        }
+      ]
+    },
+    {
+      "id": "D2-02",
+      "level": 2,
+      "speakerName": "Café Waiter",
+      "speakerEmoji": "🧋",
+      "speakerVoice": "male",
+      "situation": "You're sitting in a cosy Hong Kong Cha Chaan Teng.",
+      "promptTraditional": "請問想飲啲咩呀？",
+      "promptJyutping": "cing2 man6 soeng2 jam2 di1 me1 aa3",
+      "promptEnglish": "Excuse me, what would you like to drink?",
+      "correctOptionId": "a",
+      "options": [
+        {
+          "id": "a",
+          "traditional": "唔該，我要一杯奶茶。",
+          "jyutping": "m4 goi1 ngo5 jiu3 jat1 bui1 naai5 caa4",
+          "english": "Please, I'd like a cup of milk tea.",
+          "explanation": "Like a local! Starting with 唔該 is super polite in Hong Kong."
+        },
+        {
+          "id": "b",
+          "traditional": "好飽呀！",
+          "jyutping": "hou2 baau2 aa3",
+          "english": "I'm so full!",
+          "explanation": "You haven't even ordered yet!"
+        },
+        {
+          "id": "c",
+          "traditional": "食咗啦！",
+          "jyutping": "sik6 zo2 laa1",
+          "english": "Already ate!",
+          "explanation": "That answers 'Have you eaten?', not what you'd like to drink."
+        }
+      ]
+    },
+    {
+      "id": "D2-03",
+      "level": 2,
+      "speakerName": "Dim Sum Auntie",
+      "speakerEmoji": "🥟",
+      "speakerVoice": "female",
+      "situation": "You just finished a bamboo basket of piping-hot shrimp dumplings!",
+      "promptTraditional": "啲蝦餃好唔好味呀？",
+      "promptJyutping": "di1 haa1 gaau2 hou2 m4 hou2 mei6 aa3",
+      "promptEnglish": "Are the shrimp dumplings tasty?",
+      "correctOptionId": "c",
+      "options": [
+        {
+          "id": "a",
+          "traditional": "肚餓呀！",
+          "jyutping": "tou5 ngo6 aa3",
+          "english": "I'm hungry!",
+          "explanation": "She's asking how the dumplings tasted!"
+        },
+        {
+          "id": "b",
+          "traditional": "兩籠燒賣",
+          "jyutping": "loeng5 lung4 siu1 maai2",
+          "english": "Two baskets of siu mai",
+          "explanation": "Tasty choice, though she asked whether the shrimp dumplings were good!"
+        },
+        {
+          "id": "c",
+          "traditional": "好味呀！唔該！",
+          "jyutping": "hou2 mei6 aa3 m4 goi1",
+          "english": "Delicious! Thank you!",
+          "explanation": "Spot on—好味呀 (hou2 mei6 aa3) will make her day!"
+        }
+      ]
+    },
+    {
+      "id": "D3-01",
+      "level": 3,
+      "speakerName": "MTR Passenger",
+      "speakerEmoji": "🚇",
+      "speakerVoice": "male",
+      "situation": "The train doors are about to open and people are standing in front of you.",
+      "promptTraditional": "下一站係中環。",
+      "promptJyutping": "haa6 jat1 zaam6 hai6 zung1 waan4",
+      "promptEnglish": "Next stop is Central.",
+      "correctOptionId": "a",
+      "options": [
+        {
+          "id": "a",
+          "traditional": "唔該借借！",
+          "jyutping": "m4 goi1 ze3 ze3",
+          "english": "Excuse me, coming through!",
+          "explanation": "The #1 most useful phrase on Hong Kong trains and buses!"
+        },
+        {
+          "id": "b",
+          "traditional": "好凍呀！",
+          "jyutping": "hou2 dung3 aa3",
+          "english": "It's so cold!",
+          "explanation": "Even if the AC is strong, 唔該借借 gets you out the door!"
+        },
+        {
+          "id": "c",
+          "traditional": "落雨啦！",
+          "jyutping": "lok6 jyu5 laa3",
+          "english": "It's raining!",
+          "explanation": "You're underground on the MTR!"
+        }
+      ]
+    },
+    {
+      "id": "D3-02",
+      "level": 3,
+      "speakerName": "Friendly Local",
+      "speakerEmoji": "🗺️",
+      "speakerVoice": "female",
+      "situation": "You ask someone on the street where the park is.",
+      "promptTraditional": "公園喺左邊嗰度呀！",
+      "promptJyutping": "gung1 jyun2 hai2 zo2 bin1 go2 dou6 aa3",
+      "promptEnglish": "The park is over there on the left!",
+      "correctOptionId": "b",
+      "options": [
+        {
+          "id": "a",
+          "traditional": "邊度呀？",
+          "jyutping": "bin1 dou6 aa3",
+          "english": "Where is it?",
+          "explanation": "She just told you—左邊嗰度 (over there on the left)!"
+        },
+        {
+          "id": "b",
+          "traditional": "唔該晒！",
+          "jyutping": "m4 goi1 saai3",
+          "english": "Thanks so much!",
+          "explanation": "Awesome! Adding 晒 (saai3) turns 唔該 into 'thanks a bunch!'"
+        },
+        {
+          "id": "c",
+          "traditional": "的士！",
+          "jyutping": "dik1 si2",
+          "english": "Taxi!",
+          "explanation": "Thank her for the directions first!"
+        }
+      ]
+    },
+    {
+      "id": "D3-03",
+      "level": 3,
+      "speakerName": "Dad",
+      "speakerEmoji": "👨",
+      "speakerVoice": "male",
+      "situation": "You look outside the window before heading out to the park.",
+      "promptTraditional": "出面落雨啦！",
+      "promptJyutping": "ceot1 min6 lok6 jyu5 laa3",
+      "promptEnglish": "It's raining outside!",
+      "correctOptionId": "c",
+      "options": [
+        {
+          "id": "a",
+          "traditional": "好熱呀！",
+          "jyutping": "hou2 jit6 aa3",
+          "english": "It's so hot!",
+          "explanation": "He's telling you it's raining—maybe take transport instead of walking!"
+        },
+        {
+          "id": "b",
+          "traditional": "呢度！",
+          "jyutping": "ni1 dou6",
+          "english": "Right here!",
+          "explanation": "That points to a spot rather than answering about the rain."
+        },
+        {
+          "id": "c",
+          "traditional": "咁我哋搭巴士啦！",
+          "jyutping": "gam2 ngo5 dei6 daap3 baa1 si2 laa1",
+          "english": "Then let's take the bus!",
+          "explanation": "Smart move! 搭巴士 (daap3 baa1 si2) = take the bus."
+        }
+      ]
+    },
+    {
+      "id": "D4-01",
+      "level": 4,
+      "speakerName": "Fruit Seller",
+      "speakerEmoji": "🍎",
+      "speakerVoice": "female",
+      "situation": "You pick up two juicy mangoes at the wet market.",
+      "promptTraditional": "兩個廿蚊，好甜㗎！",
+      "promptJyutping": "loeng5 go3 jaa6 man1 hou2 tim4 gaa3",
+      "promptEnglish": "Two for twenty dollars—super sweet!",
+      "correctOptionId": "a",
+      "options": [
+        {
+          "id": "a",
+          "traditional": "好平呀！我要兩個！",
+          "jyutping": "hou2 peng4 aa3 ngo5 jiu3 loeng5 go3",
+          "english": "So cheap! I'll take two!",
+          "explanation": "Great! Notice 兩個 (loeng5 go3) for 'two of them'."
+        },
+        {
+          "id": "b",
+          "traditional": "幾多錢呀？",
+          "jyutping": "gei2 do1 cin2 aa3",
+          "english": "How much is it?",
+          "explanation": "She just told you the price (twenty dollars)!"
+        },
+        {
+          "id": "c",
+          "traditional": "屋企！",
+          "jyutping": "uk1 kei2",
+          "english": "Home!",
+          "explanation": "Let's buy the fruit before heading home!"
+        }
+      ]
+    },
+    {
+      "id": "D4-02",
+      "level": 4,
+      "speakerName": "Shop Cashier",
+      "speakerEmoji": "🏪",
+      "speakerVoice": "male",
+      "situation": "You already brought your own reusable tote bag to the store.",
+      "promptTraditional": "要唔要袋呀？",
+      "promptJyutping": "jiu3 m4 jiu3 doi2 aa3",
+      "promptEnglish": "Do you need a bag?",
+      "correctOptionId": "b",
+      "options": [
+        {
+          "id": "a",
+          "traditional": "太貴啦！",
+          "jyutping": "taai3 gwai3 laa3",
+          "english": "Too expensive!",
+          "explanation": "He's asking if you want a shopping bag."
+        },
+        {
+          "id": "b",
+          "traditional": "唔使啦，唔該！",
+          "jyutping": "m4 sai2 laa1 m4 goi1",
+          "english": "No need, thanks!",
+          "explanation": "100% authentic Hong Kong checkout reply!"
+        },
+        {
+          "id": "c",
+          "traditional": "好味呀！",
+          "jyutping": "hou2 mei6 aa3",
+          "english": "Delicious!",
+          "explanation": "Don't eat the shopping bag!"
+        }
+      ]
+    },
+    {
+      "id": "D4-03",
+      "level": 4,
+      "speakerName": "Market Uncle",
+      "speakerEmoji": "🥬",
+      "speakerVoice": "male",
+      "situation": "You see fresh oranges with no price tag at the wet market.",
+      "promptTraditional": "想買啲咩生果呀？",
+      "promptJyutping": "soeng2 maai5 di1 me1 saang1 gwo2 aa3",
+      "promptEnglish": "What fruit would you like to buy?",
+      "correctOptionId": "c",
+      "options": [
+        {
+          "id": "a",
+          "traditional": "找錢！",
+          "jyutping": "zaau2 cin2",
+          "english": "Give change!",
+          "explanation": "You haven't paid yet!"
+        },
+        {
+          "id": "b",
+          "traditional": "好飽呀！",
+          "jyutping": "hou2 baau2 aa3",
+          "english": "I'm so full!",
+          "explanation": "Ask the price of the fruit instead!"
+        },
+        {
+          "id": "c",
+          "traditional": "呢個幾多錢呀？",
+          "jyutping": "ni1 go3 gei2 do1 cin2 aa3",
+          "english": "How much is this one?",
+          "explanation": "Nail it! 呢個幾多錢呀 works at every stall in Hong Kong."
+        }
+      ]
+    },
+    {
+      "id": "D5-01",
+      "level": 5,
+      "speakerName": "Classmate",
+      "speakerEmoji": "🎒",
+      "speakerVoice": "female",
+      "situation": "Your friend accidentally bumps your elbow and drops your pencil.",
+      "promptTraditional": "唔好意思呀！對唔住！",
+      "promptJyutping": "m4 hou2 ji3 si3 aa3 deoi3 m4 zyu6",
+      "promptEnglish": "Oops, excuse me! I'm so sorry!",
+      "correctOptionId": "a",
+      "options": [
+        {
+          "id": "a",
+          "traditional": "唔緊要，冇問題！",
+          "jyutping": "m4 gan2 jiu3 mou5 man6 tai4",
+          "english": "No worries, no problem!",
+          "explanation": "Kind and natural—唔緊要 immediately puts them at ease."
+        },
+        {
+          "id": "b",
+          "traditional": "起身啦！",
+          "jyutping": "hei2 san1 laa1",
+          "english": "Wake up!",
+          "explanation": "They're already awake—they're apologizing!"
+        },
+        {
+          "id": "c",
+          "traditional": "好眼瞓呀！",
+          "jyutping": "hou2 ngaan5 fan3 aa3",
+          "english": "I'm so sleepy!",
+          "explanation": "Tell them it's okay with 唔緊要!"
+        }
+      ]
+    },
+    {
+      "id": "D5-02",
+      "level": 5,
+      "speakerName": "Playmate",
+      "speakerEmoji": "🎈",
+      "speakerVoice": "female",
+      "situation": "Your cousin invites you to play a game after dinner!",
+      "promptTraditional": "我哋一齊玩啦！",
+      "promptJyutping": "ngo5 dei6 jat1 cai4 waan2 laa1",
+      "promptEnglish": "Let's play together!",
+      "correctOptionId": "b",
+      "options": [
+        {
+          "id": "a",
+          "traditional": "對唔住！",
+          "jyutping": "deoi3 m4 zyu6",
+          "english": "I'm sorry!",
+          "explanation": "No need to apologize—join the fun!"
+        },
+        {
+          "id": "b",
+          "traditional": "好呀！好開心呀！",
+          "jyutping": "hou2 aa3 hou2 hoi1 sam1 aa3",
+          "english": "Yes! I'm so happy!",
+          "explanation": "Awesome! 好呀 (hou2 aa3) is the go-to enthusiastic 'Sure!'"
+        },
+        {
+          "id": "c",
+          "traditional": "返工！",
+          "jyutping": "faan1 gung1",
+          "english": "Go to work!",
+          "explanation": "It's playtime, not worktime!"
+        }
+      ]
+    },
+    {
+      "id": "D5-03",
+      "level": 5,
+      "speakerName": "Big Brother",
+      "speakerEmoji": "👦",
+      "speakerVoice": "male",
+      "situation": "You're nervous before your very first piano recital.",
+      "promptTraditional": "唔好驚呀，加油！",
+      "promptJyutping": "m4 hou2 geng1 aa3 gaa1 jau2",
+      "promptEnglish": "Don't be scared—you got this!",
+      "correctOptionId": "c",
+      "options": [
+        {
+          "id": "a",
+          "traditional": "沖涼！",
+          "jyutping": "cung1 loeng4",
+          "english": "Take a shower!",
+          "explanation": "Save the shower for after the recital!"
+        },
+        {
+          "id": "b",
+          "traditional": "好攰呀",
+          "jyutping": "hou2 gui6 aa3",
+          "english": "So tired",
+          "explanation": "Thank him for cheering you on!"
+        },
+        {
+          "id": "c",
+          "traditional": "多謝哥哥！",
+          "jyutping": "do1 ze6 go4 go1",
+          "english": "Thank you, big brother!",
+          "explanation": "Warm and sweet—多謝 works great for encouragement and kind words!"
+        }
+      ]
+    },
+    {
+      "id": "D6-01",
+      "level": 6,
+      "speakerName": "Best Friend",
+      "speakerEmoji": "🌟",
+      "speakerVoice": "female",
+      "situation": "Your friend just told you they won a trophy at school!",
+      "promptTraditional": "我今日拎咗第一名呀！",
+      "promptJyutping": "ngo5 gam1 jat6 ling1 zo2 dai6 jat1 meng2 aa3",
+      "promptEnglish": "I won first place today!",
+      "correctOptionId": "a",
+      "options": [
+        {
+          "id": "a",
+          "traditional": "真係㗎？好犀利呀！",
+          "jyutping": "zan1 hai6 gaa3 hou2 sai1 lei6 aa3",
+          "english": "For real?! That's amazing!",
+          "explanation": "Pure Hong Kong enthusiasm—真係㗎 + 好犀利呀!"
+        },
+        {
+          "id": "b",
+          "traditional": "大鑊啦！",
+          "jyutping": "daai6 wok6 laa3",
+          "english": "Big trouble!",
+          "explanation": "Winning first place is great news, not trouble!"
+        },
+        {
+          "id": "c",
+          "traditional": "冇所謂啦",
+          "jyutping": "mou5 so2 wai6 laa1",
+          "english": "Doesn't matter",
+          "explanation": "Celebrate with them—say 好犀利呀!"
+        }
+      ]
+    },
+    {
+      "id": "D6-02",
+      "level": 6,
+      "speakerName": "Uncle Wai",
+      "speakerEmoji": "🫖",
+      "speakerVoice": "male",
+      "situation": "You're saying goodbye to Uncle Wai after a family dinner.",
+      "promptTraditional": "慢慢行呀，得閒飲茶！",
+      "promptJyutping": "maan6 maan2 haang4 aa3 dak1 haan4 jam2 caa4",
+      "promptEnglish": "Take care walking home—let's get dim sum sometime!",
+      "correctOptionId": "b",
+      "options": [
+        {
+          "id": "a",
+          "traditional": "講笑咋！",
+          "jyutping": "gong2 siu3 zaa3",
+          "english": "Just kidding!",
+          "explanation": "He's giving you a warm Hong Kong farewell!"
+        },
+        {
+          "id": "b",
+          "traditional": "好呀！拜拜！",
+          "jyutping": "hou2 aa3 baai1 baai3",
+          "english": "Sounds great! Bye-bye!",
+          "explanation": "Classic! Always smile and reply 好呀 to 得閒飲茶."
+        },
+        {
+          "id": "c",
+          "traditional": "唔知喎",
+          "jyutping": "m4 zi1 wo3",
+          "english": "I don't know",
+          "explanation": "Say 好呀 to keep the warm vibe!"
+        }
+      ]
+    },
+    {
+      "id": "D6-03",
+      "level": 6,
+      "speakerName": "Cousin Leo",
+      "speakerEmoji": "😜",
+      "speakerVoice": "male",
+      "situation": "Leo dramatically says a giant panda is hiding in the kitchen—then bursts out laughing.",
+      "promptTraditional": "哈哈，講笑咋！",
+      "promptJyutping": "haa1 haa1 gong2 siu3 zaa3",
+      "promptEnglish": "Haha, just kidding!",
+      "correctOptionId": "c",
+      "options": [
+        {
+          "id": "a",
+          "traditional": "唔該埋單！",
+          "jyutping": "m4 goi1 maai4 daan1",
+          "english": "Check, please!",
+          "explanation": "Wrong scene—you're joking around at home!"
+        },
+        {
+          "id": "b",
+          "traditional": "慢慢嚟",
+          "jyutping": "maan6 maan2 lai4",
+          "english": "Take your time",
+          "explanation": "Call him out for being silly instead!"
+        },
+        {
+          "id": "c",
+          "traditional": "你好無厘頭呀！",
+          "jyutping": "nei5 hou2 mou4 lei4 tau4 aa3",
+          "english": "You're so silly!",
+          "explanation": "Haha, 無厘頭 (mou4 lei4 tau4) is the ultimate playful tease!"
+        }
+      ]
+    }
+  ]
+}

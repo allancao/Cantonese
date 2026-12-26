@@ -10,9 +10,57 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Keep the answer field free of the autocorrect and capitalisation that fight
-   romanised input on phones — handled per-input, but this stops iOS zooming on
-   focus, which would otherwise jolt the layout mid-session. */
+/* Stops iOS Safari zooming on focus, which would otherwise jolt the layout mid-session. */
 input[type="text"] {
   font-size: max(16px, 1rem);
+}
+
+@keyframes pop-in {
+  0% {
+    transform: scale(0.92);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.03);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes gentle-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  75% {
+    transform: translateX(5px);
+  }
+}
+
+@keyframes float-badge {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.animate-pop {
+  animation: pop-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-shake {
+  animation: gentle-shake 0.3s ease-in-out both;
+}
+
+.animate-float {
+  animation: float-badge 2.8s ease-in-out infinite;
 }

@@ -1,32 +1,29 @@
 import Link from "next/link";
 
-/**
- * The CC BY-SA 3.0 licence on CC-Canto requires attribution in the app itself,
- * not just in the repository, so this renders on every page.
- */
 export function Footer() {
   return (
-    <footer className="mt-12 border-t border-slate-200 pt-6 text-xs leading-relaxed text-slate-500 dark:border-slate-800 dark:text-slate-400">
+    <footer className="mt-12 border-t border-stone-200/80 pt-6 text-xs leading-relaxed text-stone-500 dark:border-slate-800 dark:text-stone-400">
       <p>
-        Vocabulary, readings and glosses from{" "}
+        Built for English-speaking kids &amp; adults learning real Hong Kong Cantonese.
+        Dictionary &amp; reading reference grounded in{" "}
         <a
-          className="underline hover:text-slate-700 dark:hover:text-slate-200"
+          className="underline hover:text-stone-700 dark:hover:text-stone-200"
           href="https://cantonese.org"
           target="_blank"
           rel="noreferrer"
         >
           CC-Canto and CC-CEDICT
         </a>{" "}
-        (Pleco Software Inc.), licensed CC BY-SA 3.0.
+        (Pleco Software Inc., CC BY-SA 3.0).
       </p>
-      <nav className="mt-3 flex gap-4">
-        <Link className="underline hover:text-slate-700 dark:hover:text-slate-200" href="/">
-          Levels
+      <nav className="mt-2 flex gap-4 font-medium">
+        <Link className="inline-flex min-h-[44px] items-center underline hover:text-stone-700 dark:hover:text-stone-200" href="/">
+          Scenes
         </Link>
-        <Link className="underline hover:text-slate-700 dark:hover:text-slate-200" href="/about">
-          About
+        <Link className="inline-flex min-h-[44px] items-center underline hover:text-stone-700 dark:hover:text-stone-200" href="/about">
+          How it works
         </Link>
-        <Link className="underline hover:text-slate-700 dark:hover:text-slate-200" href="/sync">
+        <Link className="inline-flex min-h-[44px] items-center underline hover:text-stone-700 dark:hover:text-stone-200" href="/sync">
           Sync
         </Link>
       </nav>

@@ -1,4 +1,4 @@
-const DEVICE_KEY = "jyut-dictation:device_id";
+import { getActiveProfile, updateActiveProfileDeviceId } from "./profiles";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -6,31 +6,15 @@ export function isSyncCode(value: string): boolean {
   return UUID_RE.test(value.trim());
 }
 
-/**
- * The device id doubles as the sync code: a random UUID nobody can guess, working
- * like an unguessable share link. That is the whole auth model — no accounts, and
- * nothing sensitive behind it beyond vocabulary progress.
- */
+/** Each learner profile holds its own UUID sync code. */
 export function getDeviceId(): string | null {
   if (typeof window === "undefined") return null;
-  try {
-    const existing = window.localStorage.getItem(DEVICE_KEY);
-    if (existing && isSyncCode(existing)) return existing;
-    const created = crypto.randomUUID();
-    window.localStorage.setItem(DEVICE_KEY, created);
-    return created;
-  } catch {
-    return null;
-  }
+  const profile = getActiveProfile();
+  return isSyncCode(profile.deviceId) ? profile.deviceId : null;
 }
 
-/** Adopting another device's code is how two devices end up sharing progress. */
+/** Adopting another device's code links the active learner profile to that sync stream. */
 export function setDeviceId(id: string): boolean {
   if (!isSyncCode(id)) return false;
-  try {
-    window.localStorage.setItem(DEVICE_KEY, id.trim().toLowerCase());
-    return true;
-  } catch {
-    return false;
-  }
+  return updateActiveProfileDeviceId(id);
 }

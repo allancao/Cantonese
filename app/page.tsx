@@ -2,51 +2,72 @@
 
 import { useEffect, useState } from "react";
 import { LevelCard } from "./components/LevelCard";
+import { PassportBar } from "./components/PassportBar";
+import { ProfileBar } from "./components/ProfileBar";
 import { ScriptToggle } from "./components/ScriptToggle";
+import { SoundGuide } from "./components/SoundGuide";
 import { PROGRESS_EVENT } from "./components/SyncInit";
 import { ToneLegend } from "./components/ToneLegend";
-import { dueCount, loadProgress, masteryForLevel } from "./lib/srs";
+import { PROFILE_EVENT } from "./lib/profiles";
+import {
+  emptyProgress,
+  loadProgress,
+  masteryForLevel,
+  newWordsCount,
+  reviewDueCount,
+} from "./lib/srs";
 import type { ProgressState } from "./lib/types";
 import { LEVELS, wordsForLevel } from "./lib/vocab";
 
-const EMPTY: ProgressState = {
-  words: {},
-  stats: { sessions: 0, reviewed: 0, correct: 0, partial: 0, incorrect: 0 },
-};
+const EMPTY: ProgressState = emptyProgress();
 
 export default function HomePage() {
-  // Progress lives in localStorage, so the first render has to match the server's
-  // empty state and fill in on the client to avoid a hydration mismatch.
   const [progress, setProgress] = useState<ProgressState>(EMPTY);
 
   useEffect(() => {
     const refresh = () => setProgress(loadProgress());
     refresh();
     window.addEventListener(PROGRESS_EVENT, refresh);
-    return () => window.removeEventListener(PROGRESS_EVENT, refresh);
+    window.addEventListener(PROFILE_EVENT, refresh);
+    return () => {
+      window.removeEventListener(PROGRESS_EVENT, refresh);
+      window.removeEventListener(PROFILE_EVENT, refresh);
+    };
   }, []);
-
-  const { reviewed, correct } = progress.stats;
-  const accuracy = reviewed > 0 ? Math.round((correct / reviewed) * 100) : null;
 
   return (
     <main>
-      <header className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight">Jyut Dictation</h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-          Hear a word, type what you heard, then check the characters, the tone-coloured
-          Jyutping and the meaning.
+      <ProfileBar progress={progress} />
+
+      <header className="mb-5">
+        <div className="flex items-center gap-2">
+          <h1 className="text-3xl font-black tracking-tight text-stone-900 dark:text-stone-100">
+            JyutPlay
+          </h1>
+          <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-extrabold text-rose-700 dark:bg-rose-950/70 dark:text-rose-300">
+            粵語
+          </span>
+        </div>
+        <p className="mt-1.5 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
+          Learn real conversational Hong Kong Cantonese from English—playful exercises,
+          colour-coded tones, everyday mini-dialogues, and voice practice.
         </p>
-        {reviewed > 0 ? (
-          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-            {reviewed} answers so far{accuracy === null ? "" : ` · ${accuracy}% exactly right`}
-          </p>
-        ) : null}
       </header>
 
-      <ScriptToggle className="mb-4" />
+      <PassportBar levels={LEVELS} progress={progress} />
 
-      <div className="space-y-3">
+      <div className="mb-5">
+        <SoundGuide />
+      </div>
+
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-extrabold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+          Conversational Scenes
+        </h2>
+        <ScriptToggle className="w-full sm:w-64" />
+      </div>
+
+      <div className="space-y-3.5">
         {LEVELS.map((meta) => {
           const words = wordsForLevel(meta.level);
           return (
@@ -54,13 +75,16 @@ export default function HomePage() {
               key={meta.level}
               meta={meta}
               mastery={masteryForLevel(words, progress)}
-              due={dueCount(words, progress)}
+              reviewDue={reviewDueCount(words, progress)}
+              freshCount={newWordsCount(words, progress)}
+              stars={progress.stats.sceneStars[meta.level] ?? 0}
+              stamped={progress.stats.stamps.includes(meta.level)}
             />
           );
         })}
       </div>
 
-      <div className="mt-6">
+      <div className="mt-7">
         <ToneLegend />
       </div>
     </main>

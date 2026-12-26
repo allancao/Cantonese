@@ -1,19 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { JyutpingSyllable } from "../../../components/JyutpingSyllable";
+import { useScriptPreference } from "../../../components/ScriptToggle";
+import { PROGRESS_EVENT } from "../../../components/SyncInit";
+import { ToneContourGlyph } from "../../../components/ToneContourGlyph";
 import { ToneLegend } from "../../../components/ToneLegend";
-import { playWord } from "../../../lib/audio";
+import { playAudioById } from "../../../lib/audio";
 import { loadSpeed, saveSpeed, SPEED_EVENT, type PlaybackSpeed } from "../../../lib/display";
+import { buildPlayRound, type ExerciseStep, type SessionTrack } from "../../../lib/exercises";
 import { gradeAnswer, gradePronunciation, type MatchResult } from "../../../lib/matching";
-import {
-  buildSessionQueue,
-  DEFAULT_SESSION_SIZE,
-  loadProgress,
-  recordVerdict,
-  saveProgress,
-} from "../../../lib/srs";
 import {
   isRecognitionSupported,
   recognitionMessage,
@@ -21,32 +19,27 @@ import {
   type RecognitionError,
   type RecognitionHandle,
 } from "../../../lib/recognition";
-import { pushProgress } from "../../../lib/sync";
-import { parseJyutping } from "../../../lib/tone";
-import type { Verdict, VocabWord } from "../../../lib/types";
-import { levelMeta, wordsForLevel } from "../../../lib/vocab";
+import {
+  playCorrectSfx,
+  playFanfareSfx,
+  playMissSfx,
+  playPartialSfx,
+  playPopSfx,
+} from "../../../lib/sfx";
+import {
+  awardRoundCompletion,
+  loadProgress,
+  recordActivityXp,
+  recordVerdict,
+  saveProgress,
+  XP_PER_CORRECT,
+  XP_PER_PARTIAL,
+} from "../../../lib/srs";
+import { pushProgress, pushStats } from "../../../lib/sync";
+import { parseJyutping, TONE_INFO } from "../../../lib/tone";
+import type { Tone, Verdict, VocabWord } from "../../../lib/types";
+import { levelMeta } from "../../../lib/vocab";
 
-type InputMode = "type" | "speak";
-
-const MODE_KEY = "jyut-dictation:input-mode";
-
-function loadMode(): InputMode {
-  try {
-    return window.localStorage.getItem(MODE_KEY) === "speak" ? "speak" : "type";
-  } catch {
-    return "type";
-  }
-}
-
-function saveMode(mode: InputMode) {
-  try {
-    window.localStorage.setItem(MODE_KEY, mode);
-  } catch {
-    // Preference only; the session works either way.
-  }
-}
-
-/** Failures no retry will fix, where the keyboard's own dictation is the way out. */
 const BLOCKED_ERRORS: RecognitionError[] = [
   "unsupported",
   "not-allowed",
@@ -60,80 +53,278 @@ const VERDICT_STYLE: Record<Verdict, string> = {
   incorrect: "border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/40",
 };
 
-const VERDICT_LABEL: Record<Verdict, string> = {
-  correct: "Correct",
-  partial: "Almost",
-  incorrect: "Not this time",
-};
+interface StepFeedback {
+  verdict: Verdict;
+  headline: string;
+  detail: string;
+  xpGained: number;
+  toneErrors?: number[];
+  heard?: string;
+  heardJyutping?: string;
+  revealWord?: VocabWord;
+}
+
+interface CompletionSummary {
+  stars: number;
+  newlyStamped: boolean;
+  bonusXp: number;
+  totalRoundXp: number;
+  streakDays: number;
+}
+
+function parseTrack(raw: string | null): SessionTrack {
+  if (raw === "tones" || raw === "dictation") return raw;
+  return "play";
+}
 
 export function DictationSession({ level }: { level: number }) {
-  const [queue, setQueue] = useState<VocabWord[] | null>(null);
+  const searchParams = useSearchParams();
+  const track = parseTrack(searchParams.get("track"));
+  const script = useScriptPreference();
+
+  const [steps, setSteps] = useState<ExerciseStep[] | null>(null);
   const [index, setIndex] = useState(0);
-  const [answer, setAnswer] = useState("");
-  const [result, setResult] = useState<MatchResult | null>(null);
+  const [feedback, setFeedback] = useState<StepFeedback | null>(null);
+  const [combo, setCombo] = useState(0);
+  const [sessionXp, setSessionXp] = useState(0);
   const [tally, setTally] = useState({ correct: 0, partial: 0, incorrect: 0 });
+  const [completion, setCompletion] = useState<CompletionSummary | null>(null);
+
   const [playing, setPlaying] = useState(false);
-  /** Set when neither a clip nor a device voice is available: reveal and carry on. */
+  const [speed, setSpeed] = useState<PlaybackSpeed>(1);
   const [textOnly, setTextOnly] = useState(false);
-  const [mode, setMode] = useState<InputMode>("type");
+
+  // Interactive step-local states
+  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
+  const [showDialogueHint, setShowDialogueHint] = useState(false);
+
+  // Match Pairs state
+  const [selectedLeftId, setSelectedLeftId] = useState<string | null>(null);
+  const [selectedRightId, setSelectedRightId] = useState<string | null>(null);
+  const [matchedIds, setMatchedIds] = useState<string[]>([]);
+  const [matchWrongPair, setMatchWrongPair] = useState<{ left: string; right: string } | null>(null);
+  const [matchMistakes, setMatchMistakes] = useState(0);
+
+  // Tile Builder state
+  const [pickedTileIds, setPickedTileIds] = useState<string[]>([]);
+
+  // Speak & Dictation state
+  const [answer, setAnswer] = useState("");
   const [canSpeak, setCanSpeak] = useState(false);
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState("");
   const [micError, setMicError] = useState<RecognitionError | null>(null);
   const [micErrorCode, setMicErrorCode] = useState<string | null>(null);
-  const [speed, setSpeed] = useState<PlaybackSpeed>(1);
+
   const inputRef = useRef<HTMLInputElement>(null);
   const micRef = useRef<RecognitionHandle | null>(null);
+  const lastAutoplayedIdRef = useRef<string | null>(null);
+  const speedRef = useRef<PlaybackSpeed>(1);
 
   useEffect(() => {
+    speedRef.current = speed;
+  }, [speed]);
+
+  const startNewRound = useCallback(() => {
     const progress = loadProgress();
-    setQueue(buildSessionQueue(wordsForLevel(level), progress, DEFAULT_SESSION_SIZE));
-    saveProgress({ ...progress, stats: { ...progress.stats, sessions: progress.stats.sessions + 1 } });
-    const supported = isRecognitionSupported();
-    setCanSpeak(supported);
-    if (supported) setMode(loadMode());
+    const nextSteps = buildPlayRound(level, progress, track);
+    setSteps(nextSteps);
+    setIndex(0);
+    setFeedback(null);
+    setCombo(0);
+    setSessionXp(0);
+    setTally({ correct: 0, partial: 0, incorrect: 0 });
+    setCompletion(null);
+    setSelectedOptionId(null);
+    setShowDialogueHint(false);
+    setPickedTileIds([]);
+    setAnswer("");
+    setMicError(null);
+    setMicErrorCode(null);
+    lastAutoplayedIdRef.current = null;
+  }, [level, track]);
+
+  useEffect(() => {
+    startNewRound();
+    setCanSpeak(isRecognitionSupported());
     const refreshSpeed = () => setSpeed(loadSpeed());
     refreshSpeed();
     window.addEventListener(SPEED_EVENT, refreshSpeed);
     return () => window.removeEventListener(SPEED_EVENT, refreshSpeed);
-  }, [level]);
+  }, [startNewRound]);
 
-  const word = queue?.[index];
-
-  const play = useCallback(async () => {
-    if (!word) return;
-    setPlaying(true);
-    await playWord(word, { onUnrecoverable: () => setTextOnly(true), rate: speed });
-    setPlaying(false);
-  }, [word, speed]);
-
-  // Autoplay only from the second word on: reaching it required a click or Enter,
-  // which satisfies the browser's gesture requirement. The first word needs the button.
-  useEffect(() => {
-    if (index > 0 && word) void play();
-    if (mode === "type") inputRef.current?.focus();
-    // `play` is recreated per word, which is exactly when this should re-run.
-  }, [index, word, play, mode]);
-
-  // A live recogniser holds the microphone, so it must not outlive the component.
+  // Release microphone on unmount
   useEffect(() => () => micRef.current?.abort(), []);
 
-  const submit = useCallback(
-    (value: string, spoken = false) => {
-      if (!word) return;
-      const graded = spoken ? gradePronunciation(value, word) : gradeAnswer(value, word);
-      setResult(graded);
-      setTally((current) => ({ ...current, [graded.verdict]: current[graded.verdict] + 1 }));
+  const step = steps?.[index] ?? null;
 
-      const next = recordVerdict(loadProgress(), word.id, graded.verdict);
-      saveProgress(next);
-      pushProgress(word.id, next.words[word.id]);
+  // Reset Match Pairs selection whenever we land on a match-pairs step
+  useEffect(() => {
+    if (step?.kind === "match-pairs") {
+      setSelectedLeftId(null);
+      setSelectedRightId(null);
+      setMatchedIds([]);
+      setMatchWrongPair(null);
+      setMatchMistakes(0);
+    }
+  }, [step]);
+
+  const playClip = useCallback(async (clipId: string, fallbackText: string, overrideRate?: PlaybackSpeed) => {
+    setPlaying(true);
+    await playAudioById(clipId, fallbackText, {
+      onUnrecoverable: () => setTextOnly(true),
+      rate: overrideRate ?? speedRef.current,
+    });
+    setPlaying(false);
+  }, []);
+
+  // Autoplay ONLY when transitioning to a new step (index > 0).
+  // Deliberately does NOT re-run when toggling speed or mode!
+  useEffect(() => {
+    if (!step) return;
+    if (step.kind === "dictation") {
+      inputRef.current?.focus();
+    }
+    if (index === 0 || lastAutoplayedIdRef.current === step.id) return;
+    lastAutoplayedIdRef.current = step.id;
+
+    if (
+      step.kind === "intro" ||
+      step.kind === "listen-pick" ||
+      step.kind === "tone-quiz" ||
+      step.kind === "dictation" ||
+      step.kind === "speak"
+    ) {
+      void playClip(step.word.id, step.word.traditional);
+    } else if (step.kind === "dialogue-reply") {
+      void playClip(step.dialogue.id, step.dialogue.promptTraditional);
+    }
+  }, [index, step, playClip]);
+
+  const recordOutcome = useCallback(
+    (
+      verdict: Verdict,
+      headline: string,
+      detail: string,
+      options?: {
+        word?: VocabWord;
+        extra?: Partial<MatchResult>;
+        noPenalty?: boolean;
+      }
+    ) => {
+      if (verdict === "correct") playCorrectSfx();
+      else if (verdict === "partial") playPartialSfx();
+      else playMissSfx();
+
+      const xpGained =
+        verdict === "correct" ? XP_PER_CORRECT : verdict === "partial" ? XP_PER_PARTIAL : 0;
+
+      if (!options?.noPenalty) {
+        setTally((c) => ({ ...c, [verdict]: c[verdict] + 1 }));
+        setCombo((c) => (verdict === "correct" ? c + 1 : 0));
+        setSessionXp((x) => x + xpGained);
+
+        const current = loadProgress();
+        const next = options?.word
+          ? recordVerdict(current, options.word.id, verdict)
+          : recordActivityXp(current, verdict);
+        saveProgress(next);
+        if (options?.word) {
+          pushProgress(options.word.id, next.words[options.word.id]);
+        }
+        pushStats(next.stats);
+        window.dispatchEvent(new Event(PROGRESS_EVENT));
+      }
+
+      setFeedback({
+        verdict,
+        headline,
+        detail,
+        xpGained: options?.noPenalty ? 0 : xpGained,
+        toneErrors: options?.extra?.toneErrors,
+        heard: options?.extra?.heard,
+        heardJyutping: options?.extra?.heardJyutping,
+        revealWord: options?.word,
+      });
     },
-    [word]
+    []
   );
 
-  function listen() {
-    if (result) return;
+  const advance = useCallback(() => {
+    micRef.current?.abort();
+    micRef.current = null;
+    setListening(false);
+    setInterim("");
+    setMicError(null);
+    setMicErrorCode(null);
+    setFeedback(null);
+    setSelectedOptionId(null);
+    setShowDialogueHint(false);
+    setPickedTileIds([]);
+    setAnswer("");
+    setTextOnly(false);
+
+    if (!steps) return;
+    const nextIdx = index + 1;
+    if (nextIdx >= steps.length) {
+      const totalScored = tally.correct + tally.partial + tally.incorrect;
+      const effectiveCorrect = tally.correct + tally.partial * 0.5;
+      const result = awardRoundCompletion(loadProgress(), level, effectiveCorrect, totalScored);
+      saveProgress(result.state);
+      pushStats(result.state.stats);
+      window.dispatchEvent(new Event(PROGRESS_EVENT));
+      playFanfareSfx();
+      setCompletion({
+        stars: result.stars,
+        newlyStamped: result.newlyStamped,
+        bonusXp: result.bonusXp,
+        totalRoundXp: sessionXp + result.bonusXp,
+        streakDays: result.state.stats.streakDays,
+      });
+    }
+    setIndex(nextIdx);
+  }, [index, level, sessionXp, steps, tally]);
+
+  // Match pairs pair-check helper
+  function attemptMatch(leftId: string, rightId: string, matchWords: VocabWord[]) {
+    if (leftId === rightId) {
+      playCorrectSfx();
+      const nextMatched = [...matchedIds, leftId];
+      setMatchedIds(nextMatched);
+      setSelectedLeftId(null);
+      setSelectedRightId(null);
+      setMatchWrongPair(null);
+
+      // Record SRS progress on the matched word
+      const cur = loadProgress();
+      const next = recordVerdict(cur, leftId, "correct");
+      saveProgress(next);
+      pushProgress(leftId, next.words[leftId]);
+
+      if (nextMatched.length === matchWords.length) {
+        const verdict: Verdict = matchMistakes <= 1 ? "correct" : "partial";
+        recordOutcome(
+          verdict,
+          matchMistakes === 0 ? "Flawless match! ✨" : "All pairs matched!",
+          matchMistakes === 0
+            ? "You matched every Cantonese phrase without a single slip."
+            : `Matched all ${matchWords.length} pairs with ${matchMistakes} gentle nudge${matchMistakes === 1 ? "" : "s"}.`
+        );
+      }
+    } else {
+      playMissSfx();
+      setMatchMistakes((m) => m + 1);
+      setMatchWrongPair({ left: leftId, right: rightId });
+      window.setTimeout(() => {
+        setMatchWrongPair(null);
+        setSelectedLeftId(null);
+        setSelectedRightId(null);
+      }, 450);
+    }
+  }
+
+  function startMicForWord(word: VocabWord) {
+    if (feedback) return;
     if (listening) {
       micRef.current?.abort();
       micRef.current = null;
@@ -151,7 +342,17 @@ export function DictationSession({ level }: { level: number }) {
         setListening(false);
         setInterim("");
         setAnswer(transcript);
-        submit(transcript, true);
+        const graded = gradePronunciation(transcript, word);
+        recordOutcome(
+          graded.verdict,
+          graded.verdict === "correct"
+            ? "Sounds awesome! 🎤"
+            : graded.verdict === "partial"
+              ? "So close — watch the tone!"
+              : "Nice try — listen once more!",
+          graded.detail,
+          { word, extra: graded }
+        );
       },
       onError: (error, raw) => {
         setListening(false);
@@ -163,311 +364,1101 @@ export function DictationSession({ level }: { level: number }) {
     });
   }
 
-  function advance() {
-    micRef.current?.abort();
-    micRef.current = null;
-    setResult(null);
-    setAnswer("");
-    setInterim("");
-    setMicError(null);
-    setListening(false);
-    setTextOnly(false);
-    setIndex((current) => current + 1);
-  }
-
-  function chooseMode(next: InputMode) {
-    micRef.current?.abort();
-    setListening(false);
-    setInterim("");
-    setMicError(null);
-    setMode(next);
-    saveMode(next);
-  }
-
-  if (!queue) {
-    return <p className="text-sm text-slate-500 dark:text-slate-400">Loading session…</p>;
+  if (!steps) {
+    return <p className="py-12 text-center text-sm text-stone-500">Setting up your game…</p>;
   }
 
   const meta = levelMeta(level);
+  const nextSceneMeta = levelMeta(level + 1);
 
-  if (queue.length === 0) {
+  // =========================================================================
+  // Completion Celebration Screen
+  // =========================================================================
+  if (completion || index >= steps.length) {
+    const summary = completion ?? {
+      stars: 3,
+      newlyStamped: false,
+      bonusXp: 20,
+      totalRoundXp: sessionXp,
+      streakDays: 1,
+    };
     return (
-      <div className="rounded-xl border border-slate-200 bg-white p-5 text-center dark:border-slate-800 dark:bg-slate-900">
-        <p className="text-sm text-slate-600 dark:text-slate-400">
-          No words available for this level yet.
-        </p>
-        <Link href={`/levels/${level}`} className="mt-3 inline-block text-sm underline">
-          Back to level {level}
-        </Link>
-      </div>
-    );
-  }
+      <div
+        data-testid="session-complete"
+        className="animate-pop rounded-3xl border-2 border-amber-300 bg-gradient-to-b from-amber-50 via-white to-rose-50/60 p-6 text-center shadow-md dark:border-slate-700 dark:from-slate-900 dark:via-slate-900 dark:to-slate-900"
+      >
+        <div className="mb-2 flex justify-center gap-2 text-4xl" aria-label={`${summary.stars} out of 3 stars`}>
+          {[1, 2, 3].map((n) => (
+            <span
+              key={n}
+              className={
+                n <= summary.stars
+                  ? "animate-float text-amber-400 drop-shadow-sm"
+                  : "text-stone-200 dark:text-slate-700"
+              }
+            >
+              ★
+            </span>
+          ))}
+        </div>
 
-  if (index >= queue.length) {
-    return (
-      <div className="rounded-xl border border-slate-200 bg-white p-6 text-center dark:border-slate-800 dark:bg-slate-900">
-        <h2 className="text-lg font-semibold">Session complete</h2>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
-          {tally.correct} correct · {tally.partial} almost · {tally.incorrect} missed
+        <h1 className="text-2xl font-black text-stone-900 dark:text-stone-100">
+          Round Complete! 🎉
+        </h1>
+        <p className="mt-1 text-sm font-bold text-rose-600 dark:text-rose-400">
+          <span className="font-han">好犀利呀！</span>{" "}
+          <span className="font-medium text-stone-500 dark:text-stone-400">
+            (hou2 sai1 lei6 aa3 — Awesome job!)
+          </span>
         </p>
-        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-center">
+        <p className="mt-1 text-xs font-medium text-stone-600 dark:text-stone-300">
+          {meta ? `${meta.emoji} ${meta.name}` : `Scene ${level}`}
+        </p>
+
+        <div className="mt-5 grid grid-cols-3 gap-2">
+          <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-3 dark:border-slate-700 dark:bg-slate-800">
+            <p className="text-[11px] font-bold uppercase text-amber-700 dark:text-amber-400">
+              Earned
+            </p>
+            <p className="mt-0.5 text-lg font-black text-stone-900 dark:text-stone-100">
+              +{summary.totalRoundXp} XP
+            </p>
+          </div>
+          <div className="rounded-2xl border border-orange-200 bg-orange-50/80 p-3 dark:border-slate-700 dark:bg-slate-800">
+            <p className="text-[11px] font-bold uppercase text-orange-700 dark:text-orange-400">
+              Streak
+            </p>
+            <p className="mt-0.5 text-lg font-black text-stone-900 dark:text-stone-100">
+              🔥 {summary.streakDays}d
+            </p>
+          </div>
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-3 dark:border-slate-700 dark:bg-slate-800">
+            <p className="text-[11px] font-bold uppercase text-emerald-700 dark:text-emerald-400">
+              Score
+            </p>
+            <p className="mt-0.5 text-lg font-black text-stone-900 dark:text-stone-100">
+              {tally.correct}/{tally.correct + tally.partial + tally.incorrect}
+            </p>
+          </div>
+        </div>
+
+        {summary.newlyStamped && meta ? (
+          <div
+            data-testid="stamp-unlocked-banner"
+            className="animate-pop mt-4 rounded-2xl border-2 border-amber-400 bg-amber-100/80 p-4 dark:border-amber-500/70 dark:bg-amber-950/50"
+          >
+            <p className="text-xs font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300">
+              🎉 New Hong Kong Passport Stamp!
+            </p>
+            <p className="mt-1 text-lg font-black text-stone-900 dark:text-stone-100">
+              {meta.emoji} {meta.stampName}
+            </p>
+          </div>
+        ) : null}
+
+        <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
           <button
             type="button"
-            onClick={() => {
-              setQueue(
-                buildSessionQueue(wordsForLevel(level), loadProgress(), DEFAULT_SESSION_SIZE)
-              );
-              setIndex(0);
-              setTally({ correct: 0, partial: 0, incorrect: 0 });
-            }}
-            className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white dark:bg-slate-100 dark:text-slate-900"
+            onClick={startNewRound}
+            className="min-h-[48px] rounded-xl border-b-4 border-rose-700 bg-rose-600 px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0"
           >
-            Another session
+            Play another round ▶
           </button>
+          {nextSceneMeta ? (
+            <Link
+              href={`/levels/${nextSceneMeta.level}`}
+              className="inline-flex min-h-[48px] items-center justify-center rounded-xl border-2 border-amber-300 bg-amber-50 px-5 py-2.5 text-sm font-bold text-amber-900 transition hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200"
+            >
+              Next: {nextSceneMeta.emoji} {nextSceneMeta.name} →
+            </Link>
+          ) : null}
           <Link
-            href={`/levels/${level}`}
-            className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold dark:border-slate-700"
+            href="/"
+            className="inline-flex min-h-[48px] items-center justify-center rounded-xl border-2 border-stone-200 bg-white px-5 py-2.5 text-sm font-bold text-stone-700 hover:bg-stone-50 dark:border-slate-700 dark:bg-slate-800 dark:text-stone-200"
           >
-            Back to level {level}
+            All scenes
           </Link>
         </div>
       </div>
     );
   }
 
-  const syllables = word ? parseJyutping(word.jyutping) : [];
+  if (!step) return null;
+
+  const progressPct = Math.round((index / steps.length) * 100);
 
   return (
-    <div>
-      <div className="mb-4 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-        <Link href={`/levels/${level}`} className="hover:text-slate-800 dark:hover:text-slate-200">
-          ← Level {level} {meta ? meta.name : ""}
+    <div data-testid="session-container" data-step-kind={step.kind}>
+      {/* Top Session Bar */}
+      <div className="mb-3 flex items-center justify-between gap-2 text-xs font-bold">
+        <Link
+          href={`/levels/${level}`}
+          className="inline-flex min-h-[44px] items-center rounded-lg px-1 text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100"
+        >
+          ✕ {meta ? `${meta.emoji} ${meta.name}` : `Scene ${level}`}
         </Link>
-        <span>
-          {index + 1} / {queue.length}
-        </span>
+
+        <div className="flex items-center gap-2">
+          {combo >= 2 ? (
+            <span
+              data-testid="combo-badge"
+              className="animate-pop rounded-full bg-orange-100 px-2.5 py-0.5 text-orange-700 dark:bg-orange-950 dark:text-orange-300"
+            >
+              🔥 {combo} streak!
+            </span>
+          ) : null}
+          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+            +{sessionXp} XP
+          </span>
+          <span className="text-stone-400">
+            {index + 1}/{steps.length}
+          </span>
+        </div>
       </div>
 
-      <div className="h-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+      {/* Progress Bar */}
+      <div className="h-2.5 overflow-hidden rounded-full bg-stone-200/80 dark:bg-slate-800">
         <div
-          className="h-full bg-slate-900 transition-[width] dark:bg-slate-100"
-          style={{ width: `${(index / queue.length) * 100}%` }}
+          className="h-full rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 transition-[width] duration-300"
+          style={{ width: `${Math.max(8, progressPct)}%` }}
         />
       </div>
 
-      <div className="mt-6 rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-        <button
-          type="button"
-          onClick={() => void play()}
-          className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-slate-900 text-3xl text-white transition active:scale-95 disabled:opacity-60 dark:bg-slate-100 dark:text-slate-900"
-          aria-label="Play the audio"
-          disabled={playing}
-        >
-          {playing ? "…" : "▶"}
-        </button>
-        <div className="mt-3 flex justify-center">
-          <button
-            type="button"
-            onClick={() => saveSpeed(speed === 1 ? 0.75 : 1)}
-            aria-pressed={speed !== 1}
-            className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-              speed === 1
-                ? "border-slate-300 text-slate-500 dark:border-slate-700 dark:text-slate-400"
-                : "border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900"
-            }`}
-          >
-            {speed === 1 ? "Play slower" : "Slower · 75%"}
-          </button>
-        </div>
+      {/* Main Exercise Card */}
+      <div className="animate-pop mt-5 rounded-3xl border-2 border-stone-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        {/* =============================================================== 1. INTRO */}
+        {step.kind === "intro" ? (
+          <div className="text-center">
+            <span className="inline-block rounded-full bg-sky-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-sky-700 dark:bg-sky-950 dark:text-sky-300">
+              ✨ New Phrase
+            </span>
 
-        <p className="mt-3 text-center text-xs text-slate-500 dark:text-slate-400">
-          {textOnly
-            ? "No audio on this device — the characters are shown instead."
-            : mode === "speak"
-              ? "Listen, then say it back — you're scored on the pronunciation."
-              : "Listen, then type what you heard."}
-        </p>
-
-        {textOnly && word ? (
-          <div className="mt-3">
-            <p className="text-center text-2xl font-medium">{word.jyutping}</p>
-            <p className="mt-1 text-center font-han text-xl text-slate-500 dark:text-slate-400">
-              {word.traditional}
-            </p>
-          </div>
-        ) : null}
-
-        {mode === "speak" && !result && word ? (
-          <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950/60">
-            <p className="text-center text-[11px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
-              Say this
-            </p>
-            <div className="mt-2 flex flex-wrap justify-center gap-1.5 text-lg">
-              {syllables.map((syllable, position) => (
-                <JyutpingSyllable key={`say-${word.id}-${position}`} syllable={syllable} />
-              ))}
+            <div className="mt-4 text-5xl" aria-hidden="true">
+              {step.word.emoji}
             </div>
-            <p className="mt-2 text-center font-han text-2xl text-slate-600 dark:text-slate-400">
-              {word.traditional}
-            </p>
-          </div>
-        ) : null}
+            <h2 className="mt-2 text-2xl font-black text-stone-900 dark:text-stone-100">
+              {step.word.english}
+            </h2>
 
-        {canSpeak ? (
-          <div className="mt-4 flex justify-center gap-1 rounded-lg bg-slate-100 p-1 text-xs dark:bg-slate-950">
-            {(["type", "speak"] as InputMode[]).map((option) => (
+            <div className="mt-4 flex flex-col items-center gap-2">
+              {script === "characters" ? (
+                <p className="font-han text-4xl font-semibold text-stone-900 dark:text-stone-100">
+                  {step.word.traditional}
+                </p>
+              ) : null}
+              <div className="flex flex-wrap justify-center gap-1.5 text-lg">
+                {parseJyutping(step.word.jyutping).map((syllable, pos) => (
+                  <JyutpingSyllable key={`intro-${pos}`} syllable={syllable} />
+                ))}
+              </div>
+              {script === "jyutping" ? (
+                <p className="font-han text-2xl text-stone-500 dark:text-stone-400">
+                  {step.word.traditional}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="mt-5 flex items-center justify-center gap-2.5">
               <button
-                key={option}
                 type="button"
-                onClick={() => chooseMode(option)}
-                className={`rounded-md px-3 py-1.5 font-medium transition ${
-                  mode === option
-                    ? "bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-slate-100"
-                    : "text-slate-500 dark:text-slate-400"
+                data-testid="play-audio-btn"
+                onClick={() => void playClip(step.word.id, step.word.traditional)}
+                disabled={playing}
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl border-b-4 border-amber-600 bg-amber-400 px-5 py-2.5 text-sm font-extrabold text-stone-900 transition hover:bg-amber-300 active:translate-y-0.5 active:border-b-0 disabled:opacity-60"
+              >
+                {playing ? "🔊 Playing…" : "🔊 Listen"}
+              </button>
+              <button
+                type="button"
+                data-testid="slow-speed-btn"
+                onClick={() => {
+                  const next: PlaybackSpeed = speed === 1 ? 0.75 : 1;
+                  saveSpeed(next);
+                  void playClip(step.word.id, step.word.traditional, next);
+                }}
+                aria-pressed={speed !== 1}
+                className={`min-h-[48px] rounded-2xl border-2 px-3.5 text-xs font-bold transition ${
+                  speed !== 1
+                    ? "border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900"
+                    : "border-stone-200 text-stone-600 hover:bg-stone-50 dark:border-slate-700 dark:text-stone-300"
                 }`}
               >
-                {option === "type" ? "Type" : "Speak"}
+                🐢 {speed === 1 ? "Slow" : "75% On"}
               </button>
-            ))}
+            </div>
+
+            {step.word.literal || step.word.tip ? (
+              <div className="mt-5 rounded-2xl bg-amber-50/80 p-3.5 text-left text-xs leading-relaxed text-stone-700 dark:bg-slate-800/80 dark:text-stone-300">
+                {step.word.literal ? (
+                  <p>
+                    <strong className="text-amber-800 dark:text-amber-300">Literally:</strong>{" "}
+                    &ldquo;{step.word.literal}&rdquo;
+                  </p>
+                ) : null}
+                {step.word.tip ? <p className={step.word.literal ? "mt-1" : ""}>💡 {step.word.tip}</p> : null}
+              </div>
+            ) : null}
+
+            <button
+              type="button"
+              data-testid="intro-continue-btn"
+              onClick={() => {
+                playPopSfx();
+                // Mark as introduced (box 1 if fresh) + 5 XP warmup
+                const cur = loadProgress();
+                const next = recordVerdict(cur, step.word.id, "partial");
+                saveProgress(next);
+                pushProgress(step.word.id, next.words[step.word.id]);
+                setSessionXp((x) => x + XP_PER_PARTIAL);
+                window.dispatchEvent(new Event(PROGRESS_EVENT));
+                advance();
+              }}
+              className="mt-5 min-h-[50px] w-full rounded-2xl border-b-4 border-rose-700 bg-rose-600 px-4 py-3 text-sm font-extrabold text-white transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0"
+            >
+              Got it! Let&apos;s play →
+            </button>
           </div>
         ) : null}
 
-        {mode === "speak" ? (
-          <div className="mt-4">
-            <button
-              type="button"
-              onClick={listen}
-              disabled={result !== null}
-              className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 text-2xl transition active:scale-95 disabled:opacity-50 ${
-                listening
-                  ? "animate-pulse border-rose-400 bg-rose-50 dark:bg-rose-950/40"
-                  : "border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-950"
-              }`}
-              aria-label={listening ? "Stop listening" : "Tap to answer out loud"}
-            >
-              🎤
-            </button>
-            <p className="mt-2 text-center text-xs text-slate-500 dark:text-slate-400">
-              {listening
-                ? interim || "Listening… tap to stop"
-                : result
-                  ? " "
-                  : "Tap the mic and say the word"}
+        {/* =============================================================== 2. LISTEN & PICK */}
+        {step.kind === "listen-pick" ? (
+          <div>
+            <p className="text-center text-xs font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+              👂 Listen &amp; Pick the Meaning
             </p>
-            {micError ? (
-              <>
-                <p className="mt-1 text-center text-xs text-rose-600 dark:text-rose-400">
-                  {recognitionMessage(micError)}
-                </p>
-                {micErrorCode ? (
-                  <p className="mt-0.5 text-center font-mono text-[10px] text-slate-400 dark:text-slate-500">
-                    {micErrorCode}
-                  </p>
-                ) : null}
-                {BLOCKED_ERRORS.includes(micError) ? (
-                  // The device's own keyboard dictation still works when the browser
-                  // refuses the Web Speech API, and it reaches the same grading path.
+
+            <div className="mt-4 flex items-center justify-center gap-3">
+              <button
+                type="button"
+                data-testid="play-audio-btn"
+                onClick={() => void playClip(step.word.id, step.word.traditional)}
+                disabled={playing}
+                aria-label="Play Cantonese phrase"
+                className="flex h-20 w-20 items-center justify-center rounded-full border-b-4 border-rose-700 bg-rose-600 text-3xl text-white shadow-md transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0 disabled:opacity-60"
+              >
+                {playing ? "🔊" : "▶"}
+              </button>
+              <button
+                type="button"
+                data-testid="slow-speed-btn"
+                onClick={() => saveSpeed(speed === 1 ? 0.75 : 1)}
+                aria-pressed={speed !== 1}
+                className={`min-h-[42px] rounded-full border-2 px-3.5 text-xs font-bold transition ${
+                  speed !== 1
+                    ? "border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900"
+                    : "border-stone-200 text-stone-600 dark:border-slate-700 dark:text-stone-300"
+                }`}
+              >
+                🐢 {speed === 1 ? "Slower" : "75% Slow"}
+              </button>
+            </div>
+
+            {textOnly ? (
+              <p className="mt-3 text-center text-sm font-bold text-stone-700 dark:text-stone-300">
+                {step.word.traditional} ({step.word.jyutping})
+              </p>
+            ) : (
+              <p className="mt-2.5 text-center text-xs text-stone-500 dark:text-stone-400">
+                Tap play, then pick what it means in English!
+              </p>
+            )}
+
+            <div className="mt-5 grid grid-cols-1 gap-2.5">
+              {step.options.map((opt) => {
+                const isSelected = selectedOptionId === opt.id;
+                const isRight = opt.id === step.word.id;
+                let style =
+                  "border-stone-200 bg-stone-50/70 hover:border-amber-400 hover:bg-amber-50/50 dark:border-slate-700 dark:bg-slate-800/70";
+                if (feedback) {
+                  if (isRight) {
+                    style =
+                      "border-emerald-500 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200";
+                  } else if (isSelected) {
+                    style =
+                      "animate-shake border-rose-400 bg-rose-50 text-rose-900 dark:bg-rose-950/50 dark:text-rose-200";
+                  } else {
+                    style = "border-stone-200 opacity-50 dark:border-slate-800";
+                  }
+                }
+                return (
                   <button
+                    key={opt.id}
                     type="button"
-                    onClick={() => chooseMode("type")}
-                    className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-medium dark:border-slate-700"
+                    disabled={feedback !== null}
+                    data-testid={`option-${opt.id}`}
+                    data-correct={isRight ? "true" : "false"}
+                    onClick={() => {
+                      setSelectedOptionId(opt.id);
+                      if (isRight) {
+                        recordOutcome("correct", "Spot on! 🎉", `${opt.traditional} means "${opt.english}".`, {
+                          word: step.word,
+                        });
+                      } else {
+                        recordOutcome(
+                          "incorrect",
+                          "Almost! Here's what it was:",
+                          `That audio was "${step.word.english}" (${step.word.jyutping}).`,
+                          { word: step.word }
+                        );
+                      }
+                    }}
+                    className={`flex min-h-[56px] w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left transition active:scale-[0.99] ${style}`}
                   >
-                    Speak with your keyboard&apos;s mic key instead
+                    <span className="text-2xl" aria-hidden="true">
+                      {opt.emoji}
+                    </span>
+                    <span className="text-sm font-bold">{opt.english}</span>
                   </button>
-                ) : null}
-              </>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
+        {/* =============================================================== 3. PICK CANTONESE */}
+        {step.kind === "pick-cantonese" ? (
+          <div>
+            <p className="text-center text-xs font-extrabold uppercase tracking-wider text-teal-600 dark:text-teal-400">
+              💬 How Do You Say This?
+            </p>
+            <div className="mt-3 text-center">
+              <span className="text-4xl" aria-hidden="true">
+                {step.word.emoji}
+              </span>
+              <h2 className="mt-1.5 text-xl font-black text-stone-900 dark:text-stone-100">
+                &ldquo;{step.word.english}&rdquo;
+              </h2>
+            </div>
+
+            <div className="mt-5 grid grid-cols-1 gap-2.5">
+              {step.options.map((opt) => {
+                const isSelected = selectedOptionId === opt.id;
+                const isRight = opt.id === step.word.id;
+                let style =
+                  "border-stone-200 bg-stone-50/70 hover:border-teal-400 hover:bg-teal-50/40 dark:border-slate-700 dark:bg-slate-800/70";
+                if (feedback) {
+                  if (isRight) {
+                    style = "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50";
+                  } else if (isSelected) {
+                    style = "animate-shake border-rose-400 bg-rose-50 dark:bg-rose-950/50";
+                  } else {
+                    style = "border-stone-200 opacity-50 dark:border-slate-800";
+                  }
+                }
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    disabled={feedback !== null}
+                    data-testid={`option-${opt.id}`}
+                    data-correct={isRight ? "true" : "false"}
+                    onClick={() => {
+                      setSelectedOptionId(opt.id);
+                      void playClip(step.word.id, step.word.traditional);
+                      if (isRight) {
+                        recordOutcome("correct", "Nailed it! ✨", `"${step.word.english}" is ${step.word.traditional}.`, {
+                          word: step.word,
+                        });
+                      } else {
+                        recordOutcome(
+                          "incorrect",
+                          "Good try!",
+                          `You picked "${opt.english}". The phrase for "${step.word.english}" is below.`,
+                          { word: step.word }
+                        );
+                      }
+                    }}
+                    className={`flex min-h-[60px] w-full flex-col items-start justify-center gap-1 rounded-2xl border-2 px-4 py-3 text-left transition active:scale-[0.99] ${style}`}
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      {script === "characters" ? (
+                        <span className="font-han text-xl font-semibold text-stone-900 dark:text-stone-100">
+                          {opt.traditional}
+                        </span>
+                      ) : null}
+                      <span className="flex flex-wrap gap-1 text-xs">
+                        {parseJyutping(opt.jyutping).map((syl, pos) => (
+                          <JyutpingSyllable key={`${opt.id}-${pos}`} syllable={syl} showGlyph={false} />
+                        ))}
+                      </span>
+                      {script === "jyutping" ? (
+                        <span className="font-han text-base text-stone-500 dark:text-stone-400">
+                          {opt.traditional}
+                        </span>
+                      ) : null}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
+        {/* =============================================================== 4. MATCH PAIRS */}
+        {step.kind === "match-pairs" ? (
+          <div>
+            <p className="text-center text-xs font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+              🧩 Match the Pairs
+            </p>
+            <p className="mt-1 text-center text-xs text-stone-500 dark:text-stone-400">
+              Tap a Cantonese card (it speaks!) and match it with its English meaning.
+            </p>
+
+            <div className="mt-4 grid grid-cols-2 gap-2.5">
+              <div className="space-y-2.5">
+                {step.leftOrder.map((w) => {
+                  const isMatched = matchedIds.includes(w.id);
+                  const isSelected = selectedLeftId === w.id;
+                  const isWrong = matchWrongPair?.left === w.id;
+                  return (
+                    <button
+                      key={`L-${w.id}`}
+                      type="button"
+                      disabled={isMatched || feedback !== null}
+                      data-testid={`match-left-${w.id}`}
+                      onClick={() => {
+                        void playClip(w.id, w.traditional);
+                        setSelectedLeftId(w.id);
+                        if (selectedRightId) {
+                          attemptMatch(w.id, selectedRightId, step.words);
+                        }
+                      }}
+                      className={`flex min-h-[64px] w-full flex-col items-center justify-center rounded-2xl border-2 px-2 py-2 text-center transition ${
+                        isMatched
+                          ? "border-emerald-300 bg-emerald-50 text-emerald-700 opacity-60 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                          : isWrong
+                            ? "animate-shake border-rose-500 bg-rose-50 dark:bg-rose-950/50"
+                            : isSelected
+                              ? "border-amber-500 bg-amber-50 ring-2 ring-amber-400/40 dark:bg-amber-950/50"
+                              : "border-stone-200 bg-white hover:border-amber-300 dark:border-slate-700 dark:bg-slate-800"
+                      }`}
+                    >
+                      <span className="font-han text-lg font-semibold leading-tight">
+                        {w.traditional}
+                      </span>
+                      <span className="mt-0.5 text-[11px] font-medium text-stone-500 dark:text-stone-400">
+                        {w.jyutping}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="space-y-2.5">
+                {step.rightOrder.map((w) => {
+                  const isMatched = matchedIds.includes(w.id);
+                  const isSelected = selectedRightId === w.id;
+                  const isWrong = matchWrongPair?.right === w.id;
+                  return (
+                    <button
+                      key={`R-${w.id}`}
+                      type="button"
+                      disabled={isMatched || feedback !== null}
+                      data-testid={`match-right-${w.id}`}
+                      onClick={() => {
+                        playPopSfx();
+                        setSelectedRightId(w.id);
+                        if (selectedLeftId) {
+                          attemptMatch(selectedLeftId, w.id, step.words);
+                        }
+                      }}
+                      className={`flex min-h-[64px] w-full items-center justify-center gap-1.5 rounded-2xl border-2 px-2.5 py-2 text-center text-xs font-bold transition ${
+                        isMatched
+                          ? "border-emerald-300 bg-emerald-50 text-emerald-700 opacity-60 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                          : isWrong
+                            ? "animate-shake border-rose-500 bg-rose-50 dark:bg-rose-950/50"
+                            : isSelected
+                              ? "border-amber-500 bg-amber-50 ring-2 ring-amber-400/40 dark:bg-amber-950/50"
+                              : "border-stone-200 bg-white hover:border-amber-300 dark:border-slate-700 dark:bg-slate-800"
+                      }`}
+                    >
+                      <span className="text-lg" aria-hidden="true">
+                        {w.emoji}
+                      </span>
+                      <span className="leading-tight">{w.english}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {/* =============================================================== 5. TILE BUILDER */}
+        {step.kind === "tile-build" ? (
+          <div>
+            <p className="text-center text-xs font-extrabold uppercase tracking-wider text-violet-600 dark:text-violet-400">
+              🧱 Build the Phrase
+            </p>
+            <div className="mt-3 text-center">
+              <span className="text-4xl" aria-hidden="true">
+                {step.word.emoji}
+              </span>
+              <h2 className="mt-1 text-lg font-black text-stone-900 dark:text-stone-100">
+                &ldquo;{step.word.english}&rdquo;
+              </h2>
+              <button
+                type="button"
+                onClick={() => void playClip(step.word.id, step.word.traditional)}
+                className="mt-2 inline-flex items-center gap-1 rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800 hover:bg-violet-200 dark:bg-violet-950 dark:text-violet-300"
+              >
+                🔊 Hear a hint
+              </button>
+            </div>
+
+            {/* Answer Tray */}
+            <div
+              data-testid="tile-tray"
+              className="mt-4 flex min-h-[68px] flex-wrap items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-stone-300 bg-stone-50/70 p-3 dark:border-slate-700 dark:bg-slate-950/60"
+            >
+              {pickedTileIds.length === 0 ? (
+                <span className="text-xs font-medium text-stone-400">
+                  Tap the tiles below in order…
+                </span>
+              ) : (
+                pickedTileIds.map((tileId) => {
+                  const tile = step.tiles.find((t) => t.id === tileId);
+                  if (!tile) return null;
+                  return (
+                    <button
+                      key={`picked-${tile.id}`}
+                      type="button"
+                      disabled={feedback !== null}
+                      onClick={() => {
+                        playPopSfx();
+                        setPickedTileIds((prev) => prev.filter((id) => id !== tile.id));
+                      }}
+                      className="animate-pop rounded-xl border-2 border-violet-400 bg-violet-50 px-3 py-2 text-center shadow-sm dark:border-violet-500 dark:bg-violet-950/60"
+                    >
+                      <span className="block font-han text-base font-bold">{tile.traditional}</span>
+                      <span className="block text-[11px] font-medium text-violet-700 dark:text-violet-300">
+                        {tile.jyutping}
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Tile Bank */}
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              {step.tiles.map((tile) => {
+                const used = pickedTileIds.includes(tile.id);
+                return (
+                  <button
+                    key={tile.id}
+                    type="button"
+                    disabled={used || feedback !== null}
+                    data-testid={`tile-${tile.id}`}
+                    onClick={() => {
+                      playPopSfx();
+                      setPickedTileIds((prev) => [...prev, tile.id]);
+                    }}
+                    className={`min-h-[54px] rounded-xl border-2 border-b-4 px-3.5 py-2 text-center transition ${
+                      used
+                        ? "border-stone-200 bg-stone-100 opacity-30 dark:border-slate-800 dark:bg-slate-900"
+                        : "border-stone-300 bg-white hover:border-violet-400 active:translate-y-0.5 active:border-b-2 dark:border-slate-700 dark:bg-slate-800"
+                    }`}
+                  >
+                    <span className="block font-han text-base font-bold">{tile.traditional}</span>
+                    <span className="block text-[11px] font-medium text-stone-500 dark:text-stone-400">
+                      {tile.jyutping}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {feedback === null ? (
+              <button
+                type="button"
+                data-testid="tile-check-btn"
+                disabled={pickedTileIds.length !== step.tiles.length}
+                onClick={() => {
+                  const built = pickedTileIds
+                    .map((id) => step.tiles.find((t) => t.id === id)?.traditional ?? "")
+                    .join("");
+                  const expected = (step.word.chunks ?? []).map((c) => c.traditional).join("");
+                  void playClip(step.word.id, step.word.traditional);
+                  if (built === expected) {
+                    recordOutcome(
+                      "correct",
+                      "Great sentence! 🧱✨",
+                      `${step.word.traditional} — "${step.word.english}"`,
+                      { word: step.word }
+                    );
+                  } else {
+                    recordOutcome(
+                      "incorrect",
+                      "Close! Check the word order:",
+                      `In Cantonese it goes: ${step.word.traditional} (${step.word.jyutping}).`,
+                      { word: step.word }
+                    );
+                  }
+                }}
+                className="mt-5 min-h-[48px] w-full rounded-2xl border-b-4 border-violet-700 bg-violet-600 px-4 py-3 text-sm font-extrabold text-white transition hover:bg-violet-500 active:translate-y-0.5 active:border-b-0 disabled:opacity-40"
+              >
+                Check phrase
+              </button>
             ) : null}
           </div>
         ) : null}
 
-        <form
-          className="mt-5"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (result) advance();
-            else submit(answer);
-          }}
-        >
-          <input
-            ref={inputRef}
-            type="text"
-            value={answer}
-            onChange={(event) => setAnswer(event.target.value)}
-            readOnly={result !== null}
-            placeholder={mode === "speak" ? "or type it here" : "nei5 hou2 or 你好"}
-            autoComplete="off"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-3 text-center outline-none focus:border-slate-500 dark:border-slate-700 dark:bg-slate-950 dark:focus:border-slate-400"
-          />
-          <button
-            type="submit"
-            className="mt-3 w-full rounded-lg bg-slate-900 px-4 py-3 text-sm font-semibold text-white dark:bg-slate-100 dark:text-slate-900"
-          >
-            {result ? "Next" : "Check"}
-          </button>
-        </form>
+        {/* =============================================================== 6. DIALOGUE REPLY */}
+        {step.kind === "dialogue-reply" ? (
+          <div>
+            <p className="text-center text-xs font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+              💬 Real Hong Kong Chat
+            </p>
+            <p className="mt-1.5 text-center text-xs font-medium text-stone-600 dark:text-stone-300">
+              {step.dialogue.situation}
+            </p>
 
-        {result === null ? (
-          <button
-            type="button"
-            onClick={() => {
-              setResult({ verdict: "incorrect", detail: "Skipped.", toneErrors: [] });
-              setTally((current) => ({ ...current, incorrect: current.incorrect + 1 }));
-              if (word) {
-                const next = recordVerdict(loadProgress(), word.id, "incorrect");
-                saveProgress(next);
-                pushProgress(word.id, next.words[word.id]);
-              }
-            }}
-            className="mt-2 w-full text-center text-xs text-slate-500 underline dark:text-slate-400"
-          >
-            I don&apos;t know — show me
-          </button>
+            {/* Speaker Bubble */}
+            <div className="mt-4 flex items-start gap-3">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-2xl dark:bg-emerald-950/70">
+                {step.dialogue.speakerEmoji}
+              </div>
+              <div className="flex-1 rounded-2xl rounded-tl-sm border-2 border-emerald-200 bg-emerald-50/70 p-3.5 dark:border-emerald-900 dark:bg-emerald-950/30">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-extrabold text-emerald-800 dark:text-emerald-300">
+                    {step.dialogue.speakerName}
+                  </span>
+                  <button
+                    type="button"
+                    data-testid="play-dialogue-btn"
+                    onClick={() =>
+                      void playClip(step.dialogue.id, step.dialogue.promptTraditional)
+                    }
+                    className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-emerald-700 shadow-sm hover:bg-emerald-100 dark:bg-slate-800 dark:text-emerald-300"
+                  >
+                    {playing ? "🔊 Playing…" : "🔊 Hear"}
+                  </button>
+                </div>
+                <p className="mt-1.5 font-han text-xl font-bold text-stone-900 dark:text-stone-100">
+                  {step.dialogue.promptTraditional}
+                </p>
+                <p className="mt-0.5 text-xs font-medium text-stone-500 dark:text-stone-400">
+                  {step.dialogue.promptJyutping}
+                </p>
+                {showDialogueHint || feedback ? (
+                  <p className="mt-2 border-t border-emerald-200/80 pt-1.5 text-xs font-semibold text-stone-700 dark:border-emerald-900 dark:text-stone-300">
+                    &ldquo;{step.dialogue.promptEnglish}&rdquo;
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowDialogueHint(true)}
+                    className="mt-2 text-xs font-bold text-emerald-700 underline dark:text-emerald-400"
+                  >
+                    Show English translation
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <p className="mt-4 text-xs font-bold text-stone-500 dark:text-stone-400">
+              How do you reply?
+            </p>
+            <div className="mt-2 space-y-2">
+              {step.dialogue.options.map((opt) => {
+                const isSelected = selectedOptionId === opt.id;
+                const isRight = opt.id === step.dialogue.correctOptionId;
+                let style =
+                  "border-stone-200 bg-white hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-800";
+                if (feedback) {
+                  if (isRight) {
+                    style = "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50";
+                  } else if (isSelected) {
+                    style = "animate-shake border-rose-400 bg-rose-50 dark:bg-rose-950/50";
+                  } else {
+                    style = "border-stone-200 opacity-50 dark:border-slate-800";
+                  }
+                }
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    disabled={feedback !== null}
+                    data-testid={`dialogue-opt-${opt.id}`}
+                    data-correct={isRight ? "true" : "false"}
+                    onClick={() => {
+                      setSelectedOptionId(opt.id);
+                      if (isRight) {
+                        recordOutcome("correct", "Natural Cantonese! 💬", opt.explanation);
+                      } else {
+                        recordOutcome("incorrect", "Not quite for this moment!", opt.explanation);
+                      }
+                    }}
+                    className={`w-full rounded-2xl border-2 px-4 py-3 text-left transition active:scale-[0.99] ${style}`}
+                  >
+                    <p className="font-han text-lg font-bold text-stone-900 dark:text-stone-100">
+                      {opt.traditional}
+                    </p>
+                    <p className="text-xs font-medium text-stone-500 dark:text-stone-400">
+                      {opt.jyutping}
+                    </p>
+                    <p className="mt-0.5 text-xs font-semibold text-stone-700 dark:text-stone-300">
+                      {opt.english}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
+        {/* =============================================================== 7. TONE DETECTIVE */}
+        {step.kind === "tone-quiz" ? (
+          <div className="text-center">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+              🎵 Tone Detective
+            </p>
+            <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
+              Listen closely! Which tone melody belongs on the highlighted syllable?
+            </p>
+
+            <div className="mt-4 flex items-center justify-center gap-3">
+              <button
+                type="button"
+                data-testid="play-audio-btn"
+                onClick={() => void playClip(step.word.id, step.word.traditional)}
+                disabled={playing}
+                className="flex h-16 w-16 items-center justify-center rounded-full border-b-4 border-amber-600 bg-amber-400 text-2xl text-stone-900 shadow-sm transition hover:bg-amber-300 active:translate-y-0.5 active:border-b-0"
+              >
+                {playing ? "🔊" : "▶"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const next: PlaybackSpeed = speed === 1 ? 0.75 : 1;
+                  saveSpeed(next);
+                }}
+                className="rounded-full border-2 border-stone-200 px-3 py-1.5 text-xs font-bold text-stone-600 dark:border-slate-700 dark:text-stone-300"
+              >
+                🐢 {speed === 1 ? "Slower" : "75% Slow"}
+              </button>
+            </div>
+
+            <p className="mt-3 text-sm font-bold text-stone-700 dark:text-stone-300">
+              {step.word.emoji} {step.word.english} ·{" "}
+              <span className="font-han">{step.word.traditional}</span>
+            </p>
+
+            <div className="mt-3 flex flex-wrap justify-center gap-2 text-lg">
+              {parseJyutping(step.word.jyutping).map((syl, pos) =>
+                pos === step.syllableIndex && !feedback ? (
+                  <span
+                    key={`mystery-${pos}`}
+                    className="inline-flex items-center gap-1 rounded-xl border-2 border-amber-500 bg-amber-100 px-3 py-1 font-extrabold text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+                  >
+                    {syl.base}
+                    <span className="rounded bg-amber-500 px-1.5 text-sm text-white">?</span>
+                  </span>
+                ) : (
+                  <JyutpingSyllable key={`tq-${pos}`} syllable={syl} />
+                )
+              )}
+            </div>
+
+            <div className="mt-5 grid grid-cols-2 gap-2.5">
+              {step.toneChoices.map((toneChoice: Tone) => {
+                const info = TONE_INFO[toneChoice];
+                const isRight = toneChoice === step.correctTone;
+                const isSelected = selectedOptionId === String(toneChoice);
+                return (
+                  <button
+                    key={toneChoice}
+                    type="button"
+                    disabled={feedback !== null}
+                    data-testid={`tone-choice-${toneChoice}`}
+                    data-correct={isRight ? "true" : "false"}
+                    onClick={() => {
+                      setSelectedOptionId(String(toneChoice));
+                      if (isRight) {
+                        recordOutcome(
+                          "correct",
+                          `Good ears! Tone ${toneChoice} 🎵`,
+                          `Tone ${toneChoice} is ${info.contour} (like ${info.example.jyutping} ${info.example.traditional}).`,
+                          { word: step.word }
+                        );
+                      } else {
+                        const rightInfo = TONE_INFO[step.correctTone];
+                        recordOutcome(
+                          "partial",
+                          `Close — that was Tone ${step.correctTone}`,
+                          `Tone ${step.correctTone} is ${rightInfo.contour} (like ${rightInfo.example.jyutping} ${rightInfo.example.traditional}).`,
+                          { word: step.word, extra: { toneErrors: [step.syllableIndex] } }
+                        );
+                      }
+                    }}
+                    className={`flex min-h-[60px] items-center gap-2.5 rounded-2xl border-2 px-3 py-2.5 text-left transition active:scale-[0.98] ${
+                      feedback
+                        ? isRight
+                          ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50"
+                          : isSelected
+                            ? "animate-shake border-rose-400 bg-rose-50 dark:bg-rose-950/50"
+                            : "border-stone-200 opacity-50 dark:border-slate-800"
+                        : `${info.bg} ${info.border} hover:brightness-95`
+                    }`}
+                  >
+                    <ToneContourGlyph tone={toneChoice} className="shrink-0" />
+                    <div className="min-w-0">
+                      <div className={`text-sm font-extrabold ${info.text}`}>Tone {toneChoice}</div>
+                      <div className="truncate text-[11px] font-medium text-stone-600 dark:text-stone-400">
+                        {info.contour}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
+        {/* =============================================================== 8. SPEAK IT */}
+        {step.kind === "speak" ? (
+          <div className="text-center">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">
+              🎤 Say It Out Loud!
+            </p>
+            <div className="mt-3 text-4xl" aria-hidden="true">
+              {step.word.emoji}
+            </div>
+            <p className="mt-1 text-base font-extrabold text-stone-900 dark:text-stone-100">
+              {step.word.english}
+            </p>
+
+            <div className="mt-3 rounded-2xl border border-stone-200 bg-stone-50/80 p-3.5 dark:border-slate-800 dark:bg-slate-950/60">
+              <div className="flex flex-wrap justify-center gap-1.5 text-lg">
+                {parseJyutping(step.word.jyutping).map((syl, pos) => (
+                  <JyutpingSyllable key={`sp-${pos}`} syllable={syl} />
+                ))}
+              </div>
+              <p className="mt-2 font-han text-2xl font-semibold text-stone-800 dark:text-stone-200">
+                {step.word.traditional}
+              </p>
+            </div>
+
+            <div className="mt-4 flex items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => void playClip(step.word.id, step.word.traditional)}
+                disabled={playing}
+                className="min-h-[44px] rounded-full border-2 border-stone-200 bg-white px-4 text-xs font-bold text-stone-700 hover:bg-stone-50 dark:border-slate-700 dark:bg-slate-800 dark:text-stone-200"
+              >
+                {playing ? "🔊 Playing…" : "🔊 Hear example"}
+              </button>
+            </div>
+
+            {canSpeak ? (
+              <div className="mt-4">
+                <button
+                  type="button"
+                  data-testid="speak-mic-btn"
+                  onClick={() => startMicForWord(step.word)}
+                  disabled={feedback !== null}
+                  className={`mx-auto flex h-20 w-20 items-center justify-center rounded-full border-4 text-3xl transition active:scale-95 disabled:opacity-50 ${
+                    listening
+                      ? "animate-pulse border-rose-500 bg-rose-100 dark:bg-rose-950"
+                      : "border-rose-300 bg-rose-50 hover:border-rose-500 dark:border-rose-800 dark:bg-rose-950/40"
+                  }`}
+                  aria-label={listening ? "Stop listening" : "Tap to speak"}
+                >
+                  🎤
+                </button>
+                <p className="mt-2 text-xs font-medium text-stone-500 dark:text-stone-400">
+                  {listening ? interim || "Listening… tap to stop" : "Tap the mic and say the phrase!"}
+                </p>
+                {micError ? (
+                  <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
+                    {recognitionMessage(micError)}
+                    {micErrorCode && BLOCKED_ERRORS.includes(micError) ? ` (${micErrorCode})` : ""}
+                  </p>
+                ) : null}
+              </div>
+            ) : (
+              <p className="mt-4 text-xs text-stone-500 dark:text-stone-400">
+                Voice check works in Safari (iOS/Mac) and Chrome/Edge—try saying it out loud to yourself!
+              </p>
+            )}
+
+            {feedback === null ? (
+              <button
+                type="button"
+                data-testid="skip-speak-btn"
+                onClick={() => {
+                  playPopSfx();
+                  advance();
+                }}
+                className="mt-4 min-h-[42px] w-full rounded-xl border-2 border-stone-200 px-4 py-2 text-xs font-bold text-stone-600 hover:bg-stone-50 dark:border-slate-700 dark:text-stone-300 dark:hover:bg-slate-800"
+              >
+                {canSpeak ? "Can't speak right now — continue →" : "I said it out loud! Continue →"}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+
+        {/* =============================================================== 9. DICTATION */}
+        {step.kind === "dictation" ? (
+          <div>
+            <p className="text-center text-xs font-extrabold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+              ⌨️ Dictation Challenge
+            </p>
+            <div className="mt-4 flex items-center justify-center gap-3">
+              <button
+                type="button"
+                data-testid="play-audio-btn"
+                onClick={() => void playClip(step.word.id, step.word.traditional)}
+                disabled={playing}
+                aria-label="Play audio"
+                className="flex h-20 w-20 items-center justify-center rounded-full border-b-4 border-rose-700 bg-rose-600 text-3xl text-white transition active:translate-y-0.5 active:border-b-0 disabled:opacity-60"
+              >
+                {playing ? "🔊" : "▶"}
+              </button>
+              <button
+                type="button"
+                data-testid="slow-speed-btn"
+                onClick={() => saveSpeed(speed === 1 ? 0.75 : 1)}
+                aria-pressed={speed !== 1}
+                className={`min-h-[42px] rounded-full border-2 px-3.5 text-xs font-bold ${
+                  speed !== 1
+                    ? "border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900"
+                    : "border-stone-200 text-stone-600 dark:border-slate-700 dark:text-stone-300"
+                }`}
+              >
+                🐢 {speed === 1 ? "Slower" : "75% Slow"}
+              </button>
+            </div>
+            <p className="mt-2.5 text-center text-xs text-stone-500 dark:text-stone-400">
+              Hint: {step.word.emoji} {step.word.english} — type Jyutping (e.g.{" "}
+              <code>nei5 hou2</code>) or characters.
+            </p>
+
+            <form
+              className="mt-4"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (feedback) {
+                  advance();
+                  return;
+                }
+                const graded = gradeAnswer(answer, step.word);
+                recordOutcome(
+                  graded.verdict,
+                  graded.verdict === "correct"
+                    ? "Exact match! 🎉"
+                    : graded.verdict === "partial"
+                      ? "Right word — check the tone!"
+                      : "Not quite this time",
+                  graded.detail,
+                  { word: step.word, extra: graded }
+                );
+              }}
+            >
+              <input
+                ref={inputRef}
+                type="text"
+                data-testid="dictation-input"
+                value={answer}
+                onChange={(e) => setAnswer(e.target.value)}
+                readOnly={feedback !== null}
+                placeholder="Type Jyutping or Chinese…"
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                className="w-full rounded-2xl border-2 border-stone-200 bg-stone-50 px-4 py-3 text-center font-medium outline-none focus:border-rose-400 focus:bg-white dark:border-slate-700 dark:bg-slate-950 dark:focus:border-rose-400"
+              />
+              {feedback === null ? (
+                <button
+                  type="submit"
+                  data-testid="dictation-submit-btn"
+                  className="mt-3 min-h-[48px] w-full rounded-2xl border-b-4 border-rose-700 bg-rose-600 px-4 py-3 text-sm font-extrabold text-white transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0"
+                >
+                  Check answer
+                </button>
+              ) : null}
+            </form>
+
+            {feedback === null ? (
+              <button
+                type="button"
+                onClick={() =>
+                  recordOutcome("incorrect", "No worries — here it is!", "Listen again and remember the melody.", {
+                    word: step.word,
+                  })
+                }
+                className="mt-2.5 w-full text-center text-xs font-semibold text-stone-500 underline dark:text-stone-400"
+              >
+                Show me the answer
+              </button>
+            ) : null}
+          </div>
         ) : null}
       </div>
 
-      {result && word ? (
-        <div className={`mt-4 rounded-xl border p-5 ${VERDICT_STYLE[result.verdict]}`}>
-          <div className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">
-            {VERDICT_LABEL[result.verdict]}
+      {/* Feedback Banner */}
+      {feedback ? (
+        <div
+          data-testid="step-feedback"
+          data-verdict={feedback.verdict}
+          className={`animate-pop mt-4 rounded-3xl border-2 p-5 ${VERDICT_STYLE[feedback.verdict]}`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-black text-stone-900 dark:text-stone-100">
+              {feedback.headline}
+            </h3>
+            {feedback.xpGained > 0 ? (
+              <span className="rounded-full bg-amber-200/90 px-2.5 py-0.5 text-xs font-extrabold text-amber-900 dark:bg-amber-900 dark:text-amber-200">
+                +{feedback.xpGained} XP
+              </span>
+            ) : null}
           </div>
-          <p className="mt-0.5 text-sm text-slate-700 dark:text-slate-300">{result.detail}</p>
-
-          {/* Jyutping leads: this is the reading being practised, and the
-              characters sit underneath so both are on screen either way. */}
-          <div className="mt-4 flex flex-wrap justify-center gap-1.5 text-lg">
-            {syllables.map((syllable, position) => (
-              <JyutpingSyllable
-                key={`${word.id}-${position}`}
-                syllable={syllable}
-                flagged={result.toneErrors.includes(position)}
-              />
-            ))}
-          </div>
-
-          <p className="mt-3 text-center font-han text-3xl text-slate-600 dark:text-slate-400">
-            {word.traditional}
+          <p className="mt-1 text-xs leading-relaxed text-stone-700 dark:text-stone-300">
+            {feedback.detail}
           </p>
-          {word.simplified !== word.traditional ? (
-            <p className="mt-1 text-center text-xs text-slate-500 dark:text-slate-400">
-              simplified {word.simplified}
+
+          {feedback.revealWord ? (
+            <div className="mt-3.5 rounded-2xl bg-white/80 p-3 text-center dark:bg-slate-900/70">
+              <div className="flex flex-wrap justify-center gap-1.5 text-base">
+                {parseJyutping(feedback.revealWord.jyutping).map((syl, pos) => (
+                  <JyutpingSyllable
+                    key={`rev-${pos}`}
+                    syllable={syl}
+                    flagged={feedback.toneErrors?.includes(pos)}
+                  />
+                ))}
+              </div>
+              <p className="mt-1.5 font-han text-2xl font-semibold text-stone-800 dark:text-stone-200">
+                {feedback.revealWord.traditional}
+              </p>
+              <p className="mt-0.5 text-xs font-semibold text-stone-600 dark:text-stone-400">
+                {feedback.revealWord.emoji} {feedback.revealWord.english}
+              </p>
+              {feedback.revealWord.tip ? (
+                <p className="mt-1.5 text-[11px] text-stone-500 dark:text-stone-400">
+                  💡 {feedback.revealWord.tip}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          {feedback.heard ? (
+            <p className="mt-2 text-center text-xs text-stone-500 dark:text-stone-400">
+              Heard: <span className="font-han">{feedback.heard}</span>
+              {feedback.heardJyutping ? ` · ${feedback.heardJyutping}` : ""}
             </p>
           ) : null}
 
-          <p className="mt-4 text-center text-sm text-slate-700 dark:text-slate-300">
-            {word.english}
-          </p>
-          <p className="mt-1 text-center text-xs text-slate-500 dark:text-slate-400">
-            {word.category}
-          </p>
-          {result.heard ? (
-            <p className="mt-3 text-center text-xs text-slate-500 dark:text-slate-400">
-              heard <span className="font-han">{result.heard}</span>
-              {result.heardJyutping ? ` · ${result.heardJyutping}` : ""}
-            </p>
-          ) : null}
+          <button
+            type="button"
+            data-testid="next-step-btn"
+            onClick={advance}
+            className="mt-4 min-h-[48px] w-full rounded-2xl border-b-4 border-stone-950 bg-stone-900 px-4 py-3 text-sm font-extrabold text-white transition hover:bg-stone-800 active:translate-y-0.5 active:border-b-0 dark:border-stone-300 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-white"
+          >
+            {index + 1 >= steps.length ? "Finish Round 🎉" : "Continue →"}
+          </button>
         </div>
       ) : null}
 

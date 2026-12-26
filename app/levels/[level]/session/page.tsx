@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { DictationSession } from "./DictationSession";
 import { LEVELS, levelMeta } from "../../../lib/vocab";
@@ -12,7 +13,11 @@ export default async function SessionPage({ params }: { params: Promise<{ level:
   if (!meta) notFound();
   return (
     <main>
-      <DictationSession level={meta.level} />
+      <Suspense
+        fallback={<p className="py-12 text-center text-sm text-stone-500">Loading your round…</p>}
+      >
+        <DictationSession level={meta.level} />
+      </Suspense>
     </main>
   );
 }

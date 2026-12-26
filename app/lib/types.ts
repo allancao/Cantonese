@@ -1,5 +1,13 @@
 export type Tone = 1 | 2 | 3 | 4 | 5 | 6;
 
+export type SceneAccent = "rose" | "amber" | "teal" | "emerald" | "sky" | "violet";
+
+export interface PhraseChunk {
+  traditional: string;
+  jyutping: string;
+  english: string;
+}
+
 export interface VocabWord {
   id: string;
   level: number;
@@ -9,13 +17,44 @@ export interface VocabWord {
   simplified: string;
   jyutping: string;
   english: string;
+  emoji: string;
+  literal?: string;
+  tip?: string;
+  chunks?: PhraseChunk[];
 }
 
 export interface LevelMeta {
   level: number;
   name: string;
+  cantoneseTitle: string;
+  cantoneseJyutping: string;
   description: string;
+  emoji: string;
+  stampName: string;
+  accent: SceneAccent;
   count: number;
+}
+
+export interface DialogueOption {
+  id: string;
+  traditional: string;
+  jyutping: string;
+  english: string;
+  explanation: string;
+}
+
+export interface MiniDialogue {
+  id: string;
+  level: number;
+  speakerName: string;
+  speakerEmoji: string;
+  speakerVoice: "female" | "male";
+  situation: string;
+  promptTraditional: string;
+  promptJyutping: string;
+  promptEnglish: string;
+  correctOptionId: string;
+  options: DialogueOption[];
 }
 
 export interface Syllable {
@@ -46,9 +85,24 @@ export interface LifetimeStats {
   correct: number;
   partial: number;
   incorrect: number;
+  xp: number;
+  dailyXp: number;
+  dailyGoal: number;
+  lastActiveDate: string | null;
+  streakDays: number;
+  bestStreak: number;
+  stamps: number[];
+  sceneStars: Record<number, number>;
 }
 
 export interface ProgressState {
   words: Record<string, WordProgress>;
   stats: LifetimeStats;
+}
+
+export interface LearnerProfile {
+  id: string;
+  name: string;
+  avatar: string;
+  deviceId: string;
 }

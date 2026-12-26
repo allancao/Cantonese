@@ -25,7 +25,7 @@ export function ScriptToggle({ className = "" }: { className?: string }) {
 
   return (
     <div
-      className={`flex gap-1 rounded-lg bg-slate-100 p-1 text-xs dark:bg-slate-950 ${className}`}
+      className={`flex gap-1 rounded-xl border border-stone-200/80 bg-stone-100/90 p-1 text-xs dark:border-slate-800 dark:bg-slate-900 ${className}`}
       role="group"
       aria-label="Show words as"
     >
@@ -33,12 +33,13 @@ export function ScriptToggle({ className = "" }: { className?: string }) {
         <button
           key={option.value}
           type="button"
+          data-testid={`script-toggle-${option.value}`}
           onClick={() => saveScript(option.value)}
           aria-pressed={script === option.value}
-          className={`flex-1 rounded-md px-3 py-1.5 font-medium transition ${
+          className={`min-h-[44px] flex-1 whitespace-nowrap rounded-lg px-3.5 py-2 font-bold transition ${
             script === option.value
-              ? "bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-slate-100"
-              : "text-slate-500 dark:text-slate-400"
+              ? "bg-white text-stone-900 shadow-sm dark:bg-slate-800 dark:text-stone-100"
+              : "text-stone-500 dark:text-stone-400"
           }`}
         >
           {option.label}

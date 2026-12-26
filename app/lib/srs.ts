@@ -1,11 +1,16 @@
+import { getActiveProfile } from "./profiles";
 import type { LifetimeStats, ProgressState, Verdict, VocabWord, WordProgress } from "./types";
 
-const STORAGE_KEY = "jyut-dictation:progress:v1";
+const STORAGE_PREFIX = "jyutplay:progress:v2:";
 
 /** Days until a word in each Leitner box comes back. Box 5 counts as mastered. */
 export const BOX_INTERVALS: Record<number, number> = { 1: 0, 2: 1, 3: 3, 4: 7, 5: 16 };
 export const MASTERED_BOX = 5;
-export const DEFAULT_SESSION_SIZE = 15;
+export const DEFAULT_SESSION_SIZE = 8;
+
+export const XP_PER_CORRECT = 10;
+export const XP_PER_PARTIAL = 5;
+export const XP_ROUND_BONUS = 20;
 
 const EMPTY_STATS: LifetimeStats = {
   sessions: 0,
@@ -13,32 +18,70 @@ const EMPTY_STATS: LifetimeStats = {
   correct: 0,
   partial: 0,
   incorrect: 0,
+  xp: 0,
+  dailyXp: 0,
+  dailyGoal: 60,
+  lastActiveDate: null,
+  streakDays: 0,
+  bestStreak: 0,
+  stamps: [],
+  sceneStars: {},
 };
 
-/**
- * Private mode and quota limits make localStorage throw rather than return null, so
- * every read and write is guarded: a failure degrades to a working, non-persisting
- * session instead of crashing mid-answer.
- */
-export function loadProgress(): ProgressState {
-  if (typeof window === "undefined") return { words: {}, stats: { ...EMPTY_STATS } };
+export function emptyProgress(): ProgressState {
+  return { words: {}, stats: { ...EMPTY_STATS, stamps: [], sceneStars: {} } };
+}
+
+export function localDateKey(now = new Date()): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function yesterdayDateKey(now = new Date()): string {
+  const prev = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  return localDateKey(prev);
+}
+
+function storageKey(profileId?: string): string {
+  const id = profileId ?? getActiveProfile().id;
+  return `${STORAGE_PREFIX}${id}`;
+}
+
+export function loadProgress(profileId?: string): ProgressState {
+  if (typeof window === "undefined") return emptyProgress();
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { words: {}, stats: { ...EMPTY_STATS } };
+    const raw = window.localStorage.getItem(storageKey(profileId));
+    if (!raw) return emptyProgress();
     const parsed = JSON.parse(raw) as Partial<ProgressState>;
+    const mergedStats: LifetimeStats = {
+      ...EMPTY_STATS,
+      ...(parsed.stats ?? {}),
+      stamps: Array.isArray(parsed.stats?.stamps) ? parsed.stats.stamps : [],
+      sceneStars: parsed.stats?.sceneStars ?? {},
+    };
+    // Reset dailyXp display if it's a new day
+    const today = localDateKey();
+    if (mergedStats.lastActiveDate && mergedStats.lastActiveDate !== today) {
+      mergedStats.dailyXp = 0;
+      if (mergedStats.lastActiveDate !== yesterdayDateKey()) {
+        mergedStats.streakDays = 0;
+      }
+    }
     return {
       words: parsed.words ?? {},
-      stats: { ...EMPTY_STATS, ...(parsed.stats ?? {}) },
+      stats: mergedStats,
     };
   } catch {
-    return { words: {}, stats: { ...EMPTY_STATS } };
+    return emptyProgress();
   }
 }
 
-export function saveProgress(state: ProgressState): void {
+export function saveProgress(state: ProgressState, profileId?: string): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    window.localStorage.setItem(storageKey(profileId), JSON.stringify(state));
   } catch {
     // Non-persisting session; the in-memory state still drives the UI.
   }
@@ -59,11 +102,6 @@ export function newProgress(now = new Date()): WordProgress {
   };
 }
 
-/**
- * Correct promotes, incorrect resets to box 1, and partial deliberately holds the
- * box steady: getting the word right but the tone wrong shouldn't erase progress,
- * and shouldn't advance it either.
- */
 export function applyVerdict(
   current: WordProgress | undefined,
   verdict: Verdict,
@@ -84,22 +122,98 @@ export function applyVerdict(
   };
 }
 
+function bumpStreakAndXp(stats: LifetimeStats, xpDelta: number, now = new Date()): LifetimeStats {
+  const today = localDateKey(now);
+  const yesterday = yesterdayDateKey(now);
+  const isSameDay = stats.lastActiveDate === today;
+  let streakDays = stats.streakDays;
+  if (!isSameDay) {
+    streakDays = stats.lastActiveDate === yesterday ? stats.streakDays + 1 : 1;
+  }
+  const bestStreak = Math.max(stats.bestStreak, streakDays);
+  const dailyXp = (isSameDay ? stats.dailyXp : 0) + xpDelta;
+  return {
+    ...stats,
+    xp: stats.xp + xpDelta,
+    dailyXp,
+    lastActiveDate: today,
+    streakDays,
+    bestStreak,
+  };
+}
+
 export function recordVerdict(
   state: ProgressState,
   wordId: string,
   verdict: Verdict,
   now = new Date()
 ): ProgressState {
-  return {
-    words: { ...state.words, [wordId]: applyVerdict(state.words[wordId], verdict, now) },
-    stats: {
+  const xpDelta =
+    verdict === "correct" ? XP_PER_CORRECT : verdict === "partial" ? XP_PER_PARTIAL : 0;
+  const stats = bumpStreakAndXp(
+    {
       ...state.stats,
       reviewed: state.stats.reviewed + 1,
       correct: state.stats.correct + (verdict === "correct" ? 1 : 0),
       partial: state.stats.partial + (verdict === "partial" ? 1 : 0),
       incorrect: state.stats.incorrect + (verdict === "incorrect" ? 1 : 0),
     },
+    xpDelta,
+    now
+  );
+  return {
+    words: { ...state.words, [wordId]: applyVerdict(state.words[wordId], verdict, now) },
+    stats,
   };
+}
+
+/** Record an XP-only exercise (like a mini-dialogue or match round) that doesn't map 1:1 to one word. */
+export function recordActivityXp(
+  state: ProgressState,
+  verdict: Verdict,
+  now = new Date()
+): ProgressState {
+  const xpDelta =
+    verdict === "correct" ? XP_PER_CORRECT : verdict === "partial" ? XP_PER_PARTIAL : 0;
+  const stats = bumpStreakAndXp(
+    {
+      ...state.stats,
+      reviewed: state.stats.reviewed + 1,
+      correct: state.stats.correct + (verdict === "correct" ? 1 : 0),
+      partial: state.stats.partial + (verdict === "partial" ? 1 : 0),
+      incorrect: state.stats.incorrect + (verdict === "incorrect" ? 1 : 0),
+    },
+    xpDelta,
+    now
+  );
+  return { ...state, stats };
+}
+
+export function awardRoundCompletion(
+  state: ProgressState,
+  level: number,
+  correctCount: number,
+  totalCount: number,
+  now = new Date()
+): { state: ProgressState; stars: number; newlyStamped: boolean; bonusXp: number } {
+  const ratio = totalCount > 0 ? correctCount / totalCount : 1;
+  const stars = ratio >= 0.85 ? 3 : ratio >= 0.55 ? 2 : 1;
+  const newlyStamped = !state.stats.stamps.includes(level);
+  const stamps = newlyStamped ? [...state.stats.stamps, level].sort((a, b) => a - b) : state.stats.stamps;
+  const prevStars = state.stats.sceneStars[level] ?? 0;
+  const sceneStars = { ...state.stats.sceneStars, [level]: Math.max(prevStars, stars) };
+  const bonusXp = XP_ROUND_BONUS + stars * 5;
+  const stats = bumpStreakAndXp(
+    {
+      ...state.stats,
+      sessions: state.stats.sessions + 1,
+      stamps,
+      sceneStars,
+    },
+    bonusXp,
+    now
+  );
+  return { state: { ...state, stats }, stars, newlyStamped, bonusXp };
 }
 
 function shuffle<T>(items: T[]): T[] {
@@ -111,11 +225,6 @@ function shuffle<T>(items: T[]): T[] {
   return copy;
 }
 
-/**
- * Due words first, then words never seen, then the rest least-recently-seen first.
- * Each bucket is shuffled internally so sessions vary, but the bucket order holds so
- * revision always outranks new material.
- */
 export function buildSessionQueue(
   words: VocabWord[],
   state: ProgressState,
@@ -139,20 +248,59 @@ export function buildSessionQueue(
       new Date(state.words[b.id].lastSeenAt).getTime()
   );
 
-  return [...shuffle(due), ...shuffle(fresh), ...rest].slice(0, size);
+  // Fresh words keep curriculum order (gentle progression) before shuffling extras
+  return [...shuffle(due), ...fresh, ...rest].slice(0, size);
 }
 
 export function masteryForLevel(words: VocabWord[], state: ProgressState): number {
   if (words.length === 0) return 0;
-  const mastered = words.filter(
-    (word) => (state.words[word.id]?.box ?? 0) >= MASTERED_BOX
-  ).length;
-  return Math.round((mastered / words.length) * 100);
+  // Smooth beginner progress: each Leitner box step contributes 20% towards mastery
+  const totalPoints = words.reduce((sum, word) => {
+    const box = state.words[word.id]?.box ?? 0;
+    return sum + Math.min(MASTERED_BOX, box);
+  }, 0);
+  return Math.round((totalPoints / (words.length * MASTERED_BOX)) * 100);
+}
+
+/** Words already learned that are due for spaced-repetition review. */
+export function reviewDueCount(words: VocabWord[], state: ProgressState, now = new Date()): number {
+  return words.filter((word) => {
+    const progress = state.words[word.id];
+    return Boolean(progress) && new Date(progress!.dueAt).getTime() <= now.getTime();
+  }).length;
+}
+
+/** Never-seen words remaining in this scene. */
+export function newWordsCount(words: VocabWord[], state: ProgressState): number {
+  return words.filter((word) => !state.words[word.id]).length;
 }
 
 export function dueCount(words: VocabWord[], state: ProgressState, now = new Date()): number {
-  return words.filter((word) => {
-    const progress = state.words[word.id];
-    return !progress || new Date(progress.dueAt).getTime() <= now.getTime();
-  }).length;
+  return reviewDueCount(words, state, now);
+}
+
+const RANKS = [
+  { minXp: 0, level: 1, title: "Tea Sipper", emoji: "🫖" },
+  { minXp: 80, level: 2, title: "Dim Sum Fan", emoji: "🥟" },
+  { minXp: 200, level: 3, title: "Tram Rider", emoji: "🚋" },
+  { minXp: 380, level: 4, title: "Market Regular", emoji: "🛍️" },
+  { minXp: 600, level: 5, title: "Street Chatter", emoji: "💬" },
+  { minXp: 900, level: 6, title: "Hong Kong Local", emoji: "🌟" },
+] as const;
+
+export function rankForXp(xp: number): {
+  level: number;
+  title: string;
+  emoji: string;
+  nextXp: number | null;
+} {
+  let current: (typeof RANKS)[number] = RANKS[0];
+  let nextXp: number | null = RANKS[1].minXp;
+  for (let i = 0; i < RANKS.length; i += 1) {
+    if (xp >= RANKS[i].minXp) {
+      current = RANKS[i];
+      nextXp = RANKS[i + 1]?.minXp ?? null;
+    }
+  }
+  return { level: current.level, title: current.title, emoji: current.emoji, nextXp };
 }

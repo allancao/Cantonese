@@ -85,7 +85,14 @@ async function installJyutpingVoice() {
 
 async function main() {
   const vocab = JSON.parse(await fs.readFile(VOCAB_PATH, "utf8"));
-  const words = vocab.words ?? [];
+  const words = [...(vocab.words ?? [])];
+  const dialoguesPath = path.join(ROOT, "app", "data", "dialogues.json");
+  if (existsSync(dialoguesPath)) {
+    const dlg = JSON.parse(await fs.readFile(dialoguesPath, "utf8"));
+    for (const item of dlg.dialogues ?? []) {
+      words.push({ id: item.id, jyutping: item.promptJyutping });
+    }
+  }
   await fs.mkdir(OUT_DIR, { recursive: true });
   await installJyutpingVoice();
 

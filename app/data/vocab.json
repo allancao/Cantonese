@@ -2,2511 +2,1709 @@
   "levels": [
     {
       "level": 1,
-      "name": "Absolute Beginner",
-      "description": "Your first words: greetings, numbers, family and the verbs you use every day.",
-      "count": 40
+      "name": "First Hello & Family",
+      "cantoneseTitle": "見面同屋企",
+      "cantoneseJyutping": "gin3 min6 tung4 uk1 kei2",
+      "description": "Say hi, thank people the Hong Kong way, and introduce your family.",
+      "emoji": "🏮",
+      "stampName": "Family Heart",
+      "accent": "rose",
+      "count": 16
     },
     {
       "level": 2,
-      "name": "Beginner",
-      "description": "Asking questions, telling the time, colours, places and everyday courtesies.",
-      "count": 50
+      "name": "Dim Sum & Milk Tea",
+      "cantoneseTitle": "飲茶同茶餐廳",
+      "cantoneseJyutping": "jam2 caa4 tung4 caa4 caan1 teng1",
+      "description": "Order dumplings and iced lemon tea, say it's delicious, and ask for the bill.",
+      "emoji": "🥟",
+      "stampName": "Dim Sum Pro",
+      "accent": "amber",
+      "count": 16
     },
     {
       "level": 3,
-      "name": "Elementary",
-      "description": "Classifiers, the body, weather, money, directions and daily routine.",
-      "count": 50
+      "name": "Out & About in HK",
+      "cantoneseTitle": "出街同搭車",
+      "cantoneseJyutping": "ceot1 gaai1 tung4 daap3 ce1",
+      "description": "Squeeze past politely, ask where places are, ride the MTR, and chat about weather.",
+      "emoji": "🚋",
+      "stampName": "Tram Explorer",
+      "accent": "teal",
+      "count": 16
     },
     {
       "level": 4,
-      "name": "Intermediate",
-      "description": "Feelings, work and study, describing things, and joining ideas together.",
-      "count": 43
+      "name": "Market & Shopping",
+      "cantoneseTitle": "買嘢同街市",
+      "cantoneseJyutping": "maai5 je5 tung4 gaai1 si5",
+      "description": "Ask how much things cost, pick fresh fruit and snacks, and count with classifiers.",
+      "emoji": "🛍️",
+      "stampName": "Market Pro",
+      "accent": "emerald",
+      "count": 16
     },
     {
       "level": 5,
-      "name": "Upper-Intermediate",
-      "description": "Abstract nouns, society, opinions and the phrases that make you sound natural.",
-      "count": 36
+      "name": "Feelings & Daily Play",
+      "cantoneseTitle": "心情同日常生活",
+      "cantoneseJyutping": "sam1 cing4 tung4 jat6 soeng4 sang1 wut6",
+      "description": "Share how you feel, apologize warmly, invite friends to play, and cheer them on.",
+      "emoji": "🎈",
+      "stampName": "Play Buddy",
+      "accent": "sky",
+      "count": 16
     },
     {
       "level": 6,
-      "name": "Advanced",
-      "description": "Idioms, formal written vocabulary, discourse markers and advanced slang.",
-      "count": 28
+      "name": "Sound Like a Local",
+      "cantoneseTitle": "地道廣東話",
+      "cantoneseJyutping": "dei6 dou6 gwong2 dung1 waa2",
+      "description": "React naturally with Hong Kong particles, playful compliments, and fun expressions.",
+      "emoji": "🌟",
+      "stampName": "Local Legend",
+      "accent": "violet",
+      "count": 16
     }
   ],
   "words": [
     {
-      "id": "L1-001",
+      "id": "S1-001",
       "level": 1,
-      "levelName": "Absolute Beginner",
+      "levelName": "First Hello & Family",
       "category": "Greetings",
       "traditional": "你好",
       "simplified": "你好",
       "jyutping": "nei5 hou2",
-      "english": "hello"
+      "english": "Hello!",
+      "emoji": "👋",
+      "literal": "you good",
+      "tip": "Friendly and polite—great when meeting someone new."
     },
     {
-      "id": "L1-002",
+      "id": "S1-002",
       "level": 1,
-      "levelName": "Absolute Beginner",
+      "levelName": "First Hello & Family",
       "category": "Greetings",
       "traditional": "早晨",
       "simplified": "早晨",
       "jyutping": "zou2 san4",
-      "english": "good morning"
+      "english": "Good morning!",
+      "emoji": "☀️",
+      "literal": "early morning",
+      "tip": "The warmest way to greet family, neighbours, or shopkeepers before noon."
     },
     {
-      "id": "L1-003",
+      "id": "S1-003",
       "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Greetings",
-      "traditional": "再見",
-      "simplified": "再见",
-      "jyutping": "zoi3 gin3",
-      "english": "goodbye"
-    },
-    {
-      "id": "L1-004",
-      "level": 1,
-      "levelName": "Absolute Beginner",
+      "levelName": "First Hello & Family",
       "category": "Greetings",
       "traditional": "拜拜",
       "simplified": "拜拜",
       "jyutping": "baai1 baai3",
-      "english": "bye-bye"
+      "english": "Bye-bye!",
+      "emoji": "🙋",
+      "tip": "Borrowed straight from English—everyone in Hong Kong says this!"
     },
     {
-      "id": "L1-005",
+      "id": "S1-004",
       "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Greetings",
+      "levelName": "First Hello & Family",
+      "category": "Polite Essentials",
       "traditional": "唔該",
       "simplified": "唔该",
       "jyutping": "m4 goi1",
-      "english": "thanks / excuse me"
+      "english": "Thank you (for help) / Excuse me",
+      "emoji": "🙏",
+      "tip": "Use 唔該 for favours, service, or getting someone's attention."
     },
     {
-      "id": "L1-006",
+      "id": "S1-005",
       "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Greetings",
+      "levelName": "First Hello & Family",
+      "category": "Polite Essentials",
       "traditional": "多謝",
       "simplified": "多谢",
       "jyutping": "do1 ze6",
-      "english": "thank you (for a gift)"
+      "english": "Thank you (for a gift)",
+      "emoji": "🎁",
+      "literal": "many thanks",
+      "tip": "Use 多謝 for presents, treats, or compliments—not for waiters!"
     },
     {
-      "id": "L1-007",
+      "id": "S1-006",
       "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Numbers",
-      "traditional": "零",
-      "simplified": "零",
-      "jyutping": "ling4",
-      "english": "zero"
+      "levelName": "First Hello & Family",
+      "category": "Catching Up",
+      "traditional": "點呀",
+      "simplified": "点呀",
+      "jyutping": "dim2 aa3",
+      "english": "How's it going?",
+      "emoji": "😊",
+      "literal": "how + friendly 'aa3'",
+      "tip": "Short, casual, and natural—like 'Hey, how's it going?'"
     },
     {
-      "id": "L1-008",
+      "id": "S1-007",
       "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Numbers",
-      "traditional": "一",
-      "simplified": "一",
-      "jyutping": "jat1",
-      "english": "one"
+      "levelName": "First Hello & Family",
+      "category": "Catching Up",
+      "traditional": "幾好呀",
+      "simplified": "几好呀",
+      "jyutping": "gei2 hou2 aa3",
+      "english": "Pretty good!",
+      "emoji": "👍",
+      "literal": "quite good!",
+      "tip": "Your go-to natural answer when someone asks 點呀?",
+      "chunks": [
+        {
+          "traditional": "幾好",
+          "jyutping": "gei2 hou2",
+          "english": "pretty good"
+        },
+        {
+          "traditional": "呀",
+          "jyutping": "aa3",
+          "english": "(warm ending)"
+        }
+      ]
     },
     {
-      "id": "L1-009",
+      "id": "S1-008",
       "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Numbers",
-      "traditional": "二",
-      "simplified": "二",
-      "jyutping": "ji6",
-      "english": "two"
+      "levelName": "First Hello & Family",
+      "category": "Catching Up",
+      "traditional": "好耐冇見",
+      "simplified": "好耐冇见",
+      "jyutping": "hou2 noi6 mou5 gin3",
+      "english": "Long time no see!",
+      "emoji": "🤗",
+      "literal": "very long no see",
+      "tip": "Use this whenever you see a friend or relative you haven't met in a while.",
+      "chunks": [
+        {
+          "traditional": "好耐",
+          "jyutping": "hou2 noi6",
+          "english": "a long time"
+        },
+        {
+          "traditional": "冇見",
+          "jyutping": "mou5 gin3",
+          "english": "haven't seen"
+        }
+      ]
     },
     {
-      "id": "L1-010",
+      "id": "S1-009",
       "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Numbers",
-      "traditional": "三",
-      "simplified": "三",
-      "jyutping": "saam1",
-      "english": "three"
+      "levelName": "First Hello & Family",
+      "category": "Introductions",
+      "traditional": "你叫咩名呀",
+      "simplified": "你叫咩名呀",
+      "jyutping": "nei5 giu3 me1 meng2 aa3",
+      "english": "What's your name?",
+      "emoji": "🏷️",
+      "literal": "you called what name?",
+      "tip": "咩 (me1) is everyday spoken Cantonese for 'what'.",
+      "chunks": [
+        {
+          "traditional": "你叫",
+          "jyutping": "nei5 giu3",
+          "english": "you're called"
+        },
+        {
+          "traditional": "咩名",
+          "jyutping": "me1 meng2",
+          "english": "what name"
+        },
+        {
+          "traditional": "呀",
+          "jyutping": "aa3",
+          "english": "(friendly ?)"
+        }
+      ]
     },
     {
-      "id": "L1-011",
+      "id": "S1-010",
       "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Numbers",
-      "traditional": "四",
-      "simplified": "四",
-      "jyutping": "sei3",
-      "english": "four"
+      "levelName": "First Hello & Family",
+      "category": "Introductions",
+      "traditional": "我叫",
+      "simplified": "我叫",
+      "jyutping": "ngo5 giu3",
+      "english": "My name is...",
+      "emoji": "💬",
+      "literal": "I am called...",
+      "tip": "Follow 我叫 with your name—e.g. 我叫 Alex!"
     },
     {
-      "id": "L1-012",
+      "id": "S1-011",
       "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Numbers",
-      "traditional": "五",
-      "simplified": "五",
-      "jyutping": "ng5",
-      "english": "five"
-    },
-    {
-      "id": "L1-013",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Numbers",
-      "traditional": "六",
-      "simplified": "六",
-      "jyutping": "luk6",
-      "english": "six"
-    },
-    {
-      "id": "L1-014",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Numbers",
-      "traditional": "七",
-      "simplified": "七",
-      "jyutping": "cat1",
-      "english": "seven"
-    },
-    {
-      "id": "L1-015",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Numbers",
-      "traditional": "八",
-      "simplified": "八",
-      "jyutping": "baat3",
-      "english": "eight"
-    },
-    {
-      "id": "L1-016",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Numbers",
-      "traditional": "九",
-      "simplified": "九",
-      "jyutping": "gau2",
-      "english": "nine"
-    },
-    {
-      "id": "L1-017",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Numbers",
-      "traditional": "十",
-      "simplified": "十",
-      "jyutping": "sap6",
-      "english": "ten"
-    },
-    {
-      "id": "L1-018",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Pronouns",
-      "traditional": "我",
-      "simplified": "我",
-      "jyutping": "ngo5",
-      "english": "I / me"
-    },
-    {
-      "id": "L1-019",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Pronouns",
-      "traditional": "你",
-      "simplified": "你",
-      "jyutping": "nei5",
-      "english": "you"
-    },
-    {
-      "id": "L1-020",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Pronouns",
-      "traditional": "佢",
-      "simplified": "佢",
-      "jyutping": "keoi5",
-      "english": "he / she / it"
-    },
-    {
-      "id": "L1-021",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Pronouns",
-      "traditional": "我哋",
-      "simplified": "我哋",
-      "jyutping": "ngo5 dei6",
-      "english": "we / us"
-    },
-    {
-      "id": "L1-022",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Pronouns",
-      "traditional": "你哋",
-      "simplified": "你哋",
-      "jyutping": "nei5 dei6",
-      "english": "you (plural)"
-    },
-    {
-      "id": "L1-023",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Yes & No",
-      "traditional": "係",
-      "simplified": "係",
-      "jyutping": "hai6",
-      "english": "to be / yes"
-    },
-    {
-      "id": "L1-024",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Yes & No",
-      "traditional": "唔係",
-      "simplified": "唔系",
-      "jyutping": "m4 hai6",
-      "english": "is not / no"
-    },
-    {
-      "id": "L1-025",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Yes & No",
-      "traditional": "好",
-      "simplified": "好",
-      "jyutping": "hou2",
-      "english": "good"
-    },
-    {
-      "id": "L1-026",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Yes & No",
-      "traditional": "冇",
-      "simplified": "冇",
-      "jyutping": "mou5",
-      "english": "to not have"
-    },
-    {
-      "id": "L1-027",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Family",
-      "traditional": "媽媽",
-      "simplified": "妈妈",
-      "jyutping": "maa1 maa1",
-      "english": "mother"
-    },
-    {
-      "id": "L1-028",
-      "level": 1,
-      "levelName": "Absolute Beginner",
+      "levelName": "First Hello & Family",
       "category": "Family",
       "traditional": "爸爸",
       "simplified": "爸爸",
-      "jyutping": "baa1 baa1",
-      "english": "father"
+      "jyutping": "baa4 baa1",
+      "english": "Dad / Daddy",
+      "emoji": "👨",
+      "tip": "Listen for the low-then-high jump: baa4 → baa1."
     },
     {
-      "id": "L1-029",
+      "id": "S1-012",
       "level": 1,
-      "levelName": "Absolute Beginner",
+      "levelName": "First Hello & Family",
+      "category": "Family",
+      "traditional": "媽媽",
+      "simplified": "妈妈",
+      "jyutping": "maa4 maa1",
+      "english": "Mom / Mommy",
+      "emoji": "👩",
+      "tip": "In real spoken Cantonese, the first syllable dips low (maa4) before rising high (maa1)."
+    },
+    {
+      "id": "S1-013",
+      "level": 1,
+      "levelName": "First Hello & Family",
       "category": "Family",
       "traditional": "哥哥",
       "simplified": "哥哥",
-      "jyutping": "go1 go1",
-      "english": "elder brother"
+      "jyutping": "go4 go1",
+      "english": "Older brother",
+      "emoji": "👦",
+      "tip": "Kids in Hong Kong also call friendly older boys 哥哥!"
     },
     {
-      "id": "L1-030",
+      "id": "S1-014",
       "level": 1,
-      "levelName": "Absolute Beginner",
+      "levelName": "First Hello & Family",
       "category": "Family",
-      "traditional": "姐姐",
-      "simplified": "姐姐",
-      "jyutping": "ze2 ze2",
-      "english": "elder sister"
+      "traditional": "家姐",
+      "simplified": "家姐",
+      "jyutping": "gaa1 ze1",
+      "english": "Older sister",
+      "emoji": "👧",
+      "tip": "Everyday spoken Cantonese for big sister (姐姐 ze4 ze1 is also common)."
     },
     {
-      "id": "L1-031",
+      "id": "S1-015",
       "level": 1,
-      "levelName": "Absolute Beginner",
+      "levelName": "First Hello & Family",
       "category": "Family",
-      "traditional": "弟弟",
-      "simplified": "弟弟",
-      "jyutping": "dai6 dai6",
-      "english": "younger brother"
+      "traditional": "細佬",
+      "simplified": "细佬",
+      "jyutping": "sai3 lou2",
+      "english": "Younger brother",
+      "emoji": "🧒",
+      "literal": "little guy",
+      "tip": "Real spoken Cantonese—way more natural than textbook 弟弟!"
     },
     {
-      "id": "L1-032",
+      "id": "S1-016",
       "level": 1,
-      "levelName": "Absolute Beginner",
+      "levelName": "First Hello & Family",
       "category": "Family",
-      "traditional": "妹妹",
-      "simplified": "妹妹",
-      "jyutping": "mui6 mui6",
-      "english": "younger sister"
+      "traditional": "細妹",
+      "simplified": "细妹",
+      "jyutping": "sai3 mui2",
+      "english": "Younger sister",
+      "emoji": "🎀",
+      "literal": "little sister",
+      "tip": "Everyday Cantonese for little sister."
     },
     {
-      "id": "L1-033",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Food & Drink",
+      "id": "S2-001",
+      "level": 2,
+      "levelName": "Dim Sum & Milk Tea",
+      "category": "Dim Sum",
+      "traditional": "飲茶",
+      "simplified": "饮茶",
+      "jyutping": "jam2 caa4",
+      "english": "Go for dim sum",
+      "emoji": "🫖",
+      "literal": "drink tea",
+      "tip": "'j' in Jyutping always sounds like English 'y'—so jam2 sounds like 'yum'!"
+    },
+    {
+      "id": "S2-002",
+      "level": 2,
+      "levelName": "Dim Sum & Milk Tea",
+      "category": "Dim Sum",
+      "traditional": "點心",
+      "simplified": "点心",
+      "jyutping": "dim2 sam1",
+      "english": "Dim sum",
+      "emoji": "🥟",
+      "literal": "touch the heart",
+      "tip": "Literally 'touch the heart'—bite-sized dishes shared with family and friends."
+    },
+    {
+      "id": "S2-003",
+      "level": 2,
+      "levelName": "Dim Sum & Milk Tea",
+      "category": "Dim Sum",
+      "traditional": "蝦餃",
+      "simplified": "虾饺",
+      "jyutping": "haa1 gaau2",
+      "english": "Shrimp dumpling",
+      "emoji": "🍤",
+      "literal": "shrimp dumpling",
+      "tip": "One of the 'four heavenly kings' of dim sum!"
+    },
+    {
+      "id": "S2-004",
+      "level": 2,
+      "levelName": "Dim Sum & Milk Tea",
+      "category": "Dim Sum",
+      "traditional": "燒賣",
+      "simplified": "烧卖",
+      "jyutping": "siu1 maai2",
+      "english": "Siu mai dumpling",
+      "emoji": "🥢",
+      "tip": "Notice the spoken rising tone maai2 (tone 2) instead of dictionary tone 6."
+    },
+    {
+      "id": "S2-005",
+      "level": 2,
+      "levelName": "Dim Sum & Milk Tea",
+      "category": "Drinks",
+      "traditional": "奶茶",
+      "simplified": "奶茶",
+      "jyutping": "naai5 caa4",
+      "english": "Milk tea",
+      "emoji": "🧋",
+      "literal": "milk + tea",
+      "tip": "Silky Hong Kong-style milk tea—order it hot (熱) or iced (凍)!"
+    },
+    {
+      "id": "S2-006",
+      "level": 2,
+      "levelName": "Dim Sum & Milk Tea",
+      "category": "Drinks",
+      "traditional": "凍檸茶",
+      "simplified": "冻柠茶",
+      "jyutping": "dung3 ning2 caa4",
+      "english": "Iced lemon tea",
+      "emoji": "🍋",
+      "literal": "cold lemon tea",
+      "tip": "凍 (dung3) means cold/iced—super handy at any café!",
+      "chunks": [
+        {
+          "traditional": "凍",
+          "jyutping": "dung3",
+          "english": "iced"
+        },
+        {
+          "traditional": "檸茶",
+          "jyutping": "ning2 caa4",
+          "english": "lemon tea"
+        }
+      ]
+    },
+    {
+      "id": "S2-007",
+      "level": 2,
+      "levelName": "Dim Sum & Milk Tea",
+      "category": "Drinks",
       "traditional": "水",
       "simplified": "水",
       "jyutping": "seoi2",
-      "english": "water"
+      "english": "Water",
+      "emoji": "💧",
+      "tip": "Say 's-ui' with rounded lips—'eo' is like the vowel in 'fur'."
     },
     {
-      "id": "L1-034",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Food & Drink",
-      "traditional": "茶",
-      "simplified": "茶",
-      "jyutping": "caa4",
-      "english": "tea"
-    },
-    {
-      "id": "L1-035",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Food & Drink",
-      "traditional": "飯",
-      "simplified": "饭",
-      "jyutping": "faan6",
-      "english": "rice / a meal"
-    },
-    {
-      "id": "L1-036",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Food & Drink",
-      "traditional": "麵",
-      "simplified": "面",
-      "jyutping": "min6",
-      "english": "noodles"
-    },
-    {
-      "id": "L1-037",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Food & Drink",
-      "traditional": "咖啡",
-      "simplified": "咖啡",
-      "jyutping": "gaa3 fe1",
-      "english": "coffee"
-    },
-    {
-      "id": "L1-038",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Common Verbs",
-      "traditional": "食",
-      "simplified": "食",
-      "jyutping": "sik6",
-      "english": "to eat"
-    },
-    {
-      "id": "L1-039",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Common Verbs",
-      "traditional": "飲",
-      "simplified": "饮",
-      "jyutping": "jam2",
-      "english": "to drink"
-    },
-    {
-      "id": "L1-040",
-      "level": 1,
-      "levelName": "Absolute Beginner",
-      "category": "Common Verbs",
-      "traditional": "去",
-      "simplified": "去",
-      "jyutping": "heoi3",
-      "english": "to go"
-    },
-    {
-      "id": "L2-001",
+      "id": "S2-008",
       "level": 2,
-      "levelName": "Beginner",
-      "category": "Question Words",
-      "traditional": "乜嘢",
-      "simplified": "乜嘢",
-      "jyutping": "mat1 je5",
-      "english": "what"
+      "levelName": "Dim Sum & Milk Tea",
+      "category": "At the Table",
+      "traditional": "肚餓呀",
+      "simplified": "肚饿呀",
+      "jyutping": "tou5 ngo6 aa3",
+      "english": "I'm hungry!",
+      "emoji": "😋",
+      "literal": "belly hungry!",
+      "tip": "Tell Mom or Dad 肚餓呀 whenever it's snack time!",
+      "chunks": [
+        {
+          "traditional": "肚餓",
+          "jyutping": "tou5 ngo6",
+          "english": "hungry"
+        },
+        {
+          "traditional": "呀",
+          "jyutping": "aa3",
+          "english": "(expressive)"
+        }
+      ]
     },
     {
-      "id": "L2-002",
+      "id": "S2-009",
       "level": 2,
-      "levelName": "Beginner",
-      "category": "Question Words",
-      "traditional": "邊度",
-      "simplified": "边度",
-      "jyutping": "bin1 dou6",
-      "english": "where"
+      "levelName": "Dim Sum & Milk Tea",
+      "category": "At the Table",
+      "traditional": "好飽呀",
+      "simplified": "好饱呀",
+      "jyutping": "hou2 baau2 aa3",
+      "english": "I'm so full!",
+      "emoji": "😌",
+      "literal": "very full!",
+      "tip": "好 (hou2) before an adjective means 'very' or 'so'!",
+      "chunks": [
+        {
+          "traditional": "好飽",
+          "jyutping": "hou2 baau2",
+          "english": "very full"
+        },
+        {
+          "traditional": "呀",
+          "jyutping": "aa3",
+          "english": "(expressive)"
+        }
+      ]
     },
     {
-      "id": "L2-003",
+      "id": "S2-010",
       "level": 2,
-      "levelName": "Beginner",
-      "category": "Question Words",
-      "traditional": "邊個",
-      "simplified": "边个",
-      "jyutping": "bin1 go3",
-      "english": "who / which one"
+      "levelName": "Dim Sum & Milk Tea",
+      "category": "At the Table",
+      "traditional": "好味呀",
+      "simplified": "好味呀",
+      "jyutping": "hou2 mei6 aa3",
+      "english": "Delicious!",
+      "emoji": "🤤",
+      "literal": "good taste!",
+      "tip": "The happiest compliment you can give the cook!",
+      "chunks": [
+        {
+          "traditional": "好味",
+          "jyutping": "hou2 mei6",
+          "english": "tasty"
+        },
+        {
+          "traditional": "呀",
+          "jyutping": "aa3",
+          "english": "!"
+        }
+      ]
     },
     {
-      "id": "L2-004",
+      "id": "S2-011",
       "level": 2,
-      "levelName": "Beginner",
-      "category": "Question Words",
-      "traditional": "幾時",
-      "simplified": "几时",
-      "jyutping": "gei2 si4",
-      "english": "when"
+      "levelName": "Dim Sum & Milk Tea",
+      "category": "Ordering",
+      "traditional": "我要一杯奶茶",
+      "simplified": "我要一杯奶茶",
+      "jyutping": "ngo5 jiu3 jat1 bui1 naai5 caa4",
+      "english": "I'd like a cup of milk tea",
+      "emoji": "🧋",
+      "literal": "I want one cup milk tea",
+      "tip": "Swap 奶茶 for 水 or 凍檸茶 to order any drink!",
+      "chunks": [
+        {
+          "traditional": "我要",
+          "jyutping": "ngo5 jiu3",
+          "english": "I'd like"
+        },
+        {
+          "traditional": "一杯",
+          "jyutping": "jat1 bui1",
+          "english": "one cup of"
+        },
+        {
+          "traditional": "奶茶",
+          "jyutping": "naai5 caa4",
+          "english": "milk tea"
+        }
+      ]
     },
     {
-      "id": "L2-005",
+      "id": "S2-012",
       "level": 2,
-      "levelName": "Beginner",
-      "category": "Question Words",
-      "traditional": "點解",
-      "simplified": "点解",
-      "jyutping": "dim2 gaai2",
-      "english": "why"
+      "levelName": "Dim Sum & Milk Tea",
+      "category": "Ordering",
+      "traditional": "唔該兩籠蝦餃",
+      "simplified": "唔该两笼虾饺",
+      "jyutping": "m4 goi1 loeng5 lung4 haa1 gaau2",
+      "english": "Two baskets of shrimp dumplings, please",
+      "emoji": "🥟",
+      "literal": "excuse me, two steamers shrimp dumplings",
+      "tip": "Use 兩 (loeng5) instead of 二 (ji6) when counting two of anything.",
+      "chunks": [
+        {
+          "traditional": "唔該",
+          "jyutping": "m4 goi1",
+          "english": "please"
+        },
+        {
+          "traditional": "兩籠",
+          "jyutping": "loeng5 lung4",
+          "english": "two baskets"
+        },
+        {
+          "traditional": "蝦餃",
+          "jyutping": "haa1 gaau2",
+          "english": "shrimp dumplings"
+        }
+      ]
     },
     {
-      "id": "L2-006",
+      "id": "S2-013",
       "level": 2,
-      "levelName": "Beginner",
-      "category": "Question Words",
-      "traditional": "點樣",
-      "simplified": "点样",
-      "jyutping": "dim2 joeng2",
-      "english": "how"
+      "levelName": "Dim Sum & Milk Tea",
+      "category": "Food Greeting",
+      "traditional": "你食咗飯未呀",
+      "simplified": "你食咗饭未呀",
+      "jyutping": "nei5 sik6 zo2 faan6 mei6 aa3",
+      "english": "Have you eaten yet?",
+      "emoji": "🍚",
+      "literal": "you ate rice not-yet?",
+      "tip": "A classic Cantonese greeting that really means 'I care about you!'",
+      "chunks": [
+        {
+          "traditional": "你",
+          "jyutping": "nei5",
+          "english": "you"
+        },
+        {
+          "traditional": "食咗飯",
+          "jyutping": "sik6 zo2 faan6",
+          "english": "ate a meal"
+        },
+        {
+          "traditional": "未呀",
+          "jyutping": "mei6 aa3",
+          "english": "yet?"
+        }
+      ]
     },
     {
-      "id": "L2-007",
+      "id": "S2-014",
       "level": 2,
-      "levelName": "Beginner",
-      "category": "Question Words",
-      "traditional": "幾多",
-      "simplified": "几多",
-      "jyutping": "gei2 do1",
-      "english": "how many / how much"
+      "levelName": "Dim Sum & Milk Tea",
+      "category": "Food Greeting",
+      "traditional": "食咗啦",
+      "simplified": "食咗啦",
+      "jyutping": "sik6 zo2 laa1",
+      "english": "Already ate!",
+      "emoji": "🍜",
+      "literal": "ate + friendly 'laa1'",
+      "tip": "咗 (zo2) turns a verb into past tense—like '-ed' in English.",
+      "chunks": [
+        {
+          "traditional": "食咗",
+          "jyutping": "sik6 zo2",
+          "english": "already ate"
+        },
+        {
+          "traditional": "啦",
+          "jyutping": "laa1",
+          "english": "(friendly)"
+        }
+      ]
     },
     {
-      "id": "L2-008",
+      "id": "S2-015",
       "level": 2,
-      "levelName": "Beginner",
-      "category": "Colours",
-      "traditional": "紅色",
-      "simplified": "红色",
-      "jyutping": "hung4 sik1",
-      "english": "red"
+      "levelName": "Dim Sum & Milk Tea",
+      "category": "Food Greeting",
+      "traditional": "未呀",
+      "simplified": "未呀",
+      "jyutping": "mei6 aa3",
+      "english": "Not yet!",
+      "emoji": "⏳",
+      "tip": "Super useful reply to any 'Have you... yet?' question."
     },
     {
-      "id": "L2-009",
+      "id": "S2-016",
       "level": 2,
-      "levelName": "Beginner",
-      "category": "Colours",
-      "traditional": "藍色",
-      "simplified": "蓝色",
-      "jyutping": "laam4 sik1",
-      "english": "blue"
+      "levelName": "Dim Sum & Milk Tea",
+      "category": "Ordering",
+      "traditional": "唔該埋單",
+      "simplified": "唔该埋单",
+      "jyutping": "m4 goi1 maai4 daan1",
+      "english": "Check, please!",
+      "emoji": "🧾",
+      "literal": "excuse me, close the bill",
+      "tip": "Raise a hand with a smile and say 唔該，埋單 at any restaurant!",
+      "chunks": [
+        {
+          "traditional": "唔該",
+          "jyutping": "m4 goi1",
+          "english": "excuse me"
+        },
+        {
+          "traditional": "埋單",
+          "jyutping": "maai4 daan1",
+          "english": "the bill"
+        }
+      ]
     },
     {
-      "id": "L2-010",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Colours",
-      "traditional": "綠色",
-      "simplified": "绿色",
-      "jyutping": "luk6 sik1",
-      "english": "green"
+      "id": "S3-001",
+      "level": 3,
+      "levelName": "Out & About in HK",
+      "category": "Street Survival",
+      "traditional": "唔該借借",
+      "simplified": "唔该借借",
+      "jyutping": "m4 goi1 ze3 ze3",
+      "english": "Excuse me, coming through!",
+      "emoji": "🚶",
+      "literal": "please lend-lend (a little space)",
+      "tip": "You'll hear this everywhere on Hong Kong escalators, sidewalks, and trains!",
+      "chunks": [
+        {
+          "traditional": "唔該",
+          "jyutping": "m4 goi1",
+          "english": "excuse me"
+        },
+        {
+          "traditional": "借借",
+          "jyutping": "ze3 ze3",
+          "english": "coming through"
+        }
+      ]
     },
     {
-      "id": "L2-011",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Colours",
-      "traditional": "黃色",
-      "simplified": "黄色",
-      "jyutping": "wong4 sik1",
-      "english": "yellow"
+      "id": "S3-002",
+      "level": 3,
+      "levelName": "Out & About in HK",
+      "category": "Finding Places",
+      "traditional": "邊度呀",
+      "simplified": "边度呀",
+      "jyutping": "bin1 dou6 aa3",
+      "english": "Where is it?",
+      "emoji": "🗺️",
+      "literal": "which place?",
+      "tip": "Put any place in front of 喺邊度呀 to ask where it is!"
     },
     {
-      "id": "L2-012",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Colours",
-      "traditional": "黑色",
-      "simplified": "黑色",
-      "jyutping": "hak1 sik1",
-      "english": "black"
+      "id": "S3-003",
+      "level": 3,
+      "levelName": "Out & About in HK",
+      "category": "Finding Places",
+      "traditional": "呢度",
+      "simplified": "呢度",
+      "jyutping": "ni1 dou6",
+      "english": "Right here",
+      "emoji": "📍",
+      "literal": "this place",
+      "tip": "Point near yourself when saying 呢度 (ni1 dou6)."
     },
     {
-      "id": "L2-013",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Colours",
-      "traditional": "白色",
-      "simplified": "白色",
-      "jyutping": "baak6 sik1",
-      "english": "white"
+      "id": "S3-004",
+      "level": 3,
+      "levelName": "Out & About in HK",
+      "category": "Finding Places",
+      "traditional": "嗰度",
+      "simplified": "嗰度",
+      "jyutping": "go2 dou6",
+      "english": "Over there",
+      "emoji": "👉",
+      "literal": "that place",
+      "tip": "Point across the street for 嗰度 (go2 dou6)."
     },
     {
-      "id": "L2-014",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Colours",
-      "traditional": "紫色",
-      "simplified": "紫色",
-      "jyutping": "zi2 sik1",
-      "english": "purple"
-    },
-    {
-      "id": "L2-015",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Time",
-      "traditional": "今日",
-      "simplified": "今日",
-      "jyutping": "gam1 jat6",
-      "english": "today"
-    },
-    {
-      "id": "L2-016",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Time",
-      "traditional": "聽日",
-      "simplified": "听日",
-      "jyutping": "ting1 jat6",
-      "english": "tomorrow"
-    },
-    {
-      "id": "L2-017",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Time",
-      "traditional": "尋日",
-      "simplified": "寻日",
-      "jyutping": "cam4 jat6",
-      "english": "yesterday"
-    },
-    {
-      "id": "L2-018",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Time",
-      "traditional": "而家",
-      "simplified": "而家",
-      "jyutping": "ji4 gaa1",
-      "english": "now"
-    },
-    {
-      "id": "L2-019",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Time",
-      "traditional": "星期",
-      "simplified": "星期",
-      "jyutping": "sing1 kei4",
-      "english": "week"
-    },
-    {
-      "id": "L2-020",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Time",
-      "traditional": "月",
-      "simplified": "月",
-      "jyutping": "jyut6",
-      "english": "month / moon"
-    },
-    {
-      "id": "L2-021",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Time",
-      "traditional": "年",
-      "simplified": "年",
-      "jyutping": "nin4",
-      "english": "year"
-    },
-    {
-      "id": "L2-022",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Time",
-      "traditional": "點鐘",
-      "simplified": "点钟",
-      "jyutping": "dim2 zung1",
-      "english": "o'clock"
-    },
-    {
-      "id": "L2-023",
-      "level": 2,
-      "levelName": "Beginner",
+      "id": "S3-005",
+      "level": 3,
+      "levelName": "Out & About in HK",
       "category": "Places",
       "traditional": "屋企",
       "simplified": "屋企",
       "jyutping": "uk1 kei2",
-      "english": "home"
+      "english": "Home",
+      "emoji": "🏠",
+      "tip": "Warm everyday Cantonese for both 'home' and 'family'."
     },
     {
-      "id": "L2-024",
-      "level": 2,
-      "levelName": "Beginner",
+      "id": "S3-006",
+      "level": 3,
+      "levelName": "Out & About in HK",
       "category": "Places",
       "traditional": "學校",
       "simplified": "学校",
       "jyutping": "hok6 haau6",
-      "english": "school"
+      "english": "School",
+      "emoji": "🏫",
+      "tip": "Notice both syllables end in low tone 6: hok6 haau6."
     },
     {
-      "id": "L2-025",
-      "level": 2,
-      "levelName": "Beginner",
+      "id": "S3-007",
+      "level": 3,
+      "levelName": "Out & About in HK",
       "category": "Places",
-      "traditional": "餐廳",
-      "simplified": "餐厅",
-      "jyutping": "caan1 teng1",
-      "english": "restaurant"
+      "traditional": "公園",
+      "simplified": "公园",
+      "jyutping": "gung1 jyun2",
+      "english": "Park",
+      "emoji": "🌳",
+      "literal": "public garden",
+      "tip": "In casual speech, 園 rises to tone 2 (jyun2)."
     },
     {
-      "id": "L2-026",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Places",
-      "traditional": "醫院",
-      "simplified": "医院",
-      "jyutping": "ji1 jyun2",
-      "english": "hospital"
-    },
-    {
-      "id": "L2-027",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Places",
-      "traditional": "銀行",
-      "simplified": "银行",
-      "jyutping": "ngan4 hong4",
-      "english": "bank"
-    },
-    {
-      "id": "L2-028",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Places",
-      "traditional": "商店",
-      "simplified": "商店",
-      "jyutping": "soeng1 dim3",
-      "english": "shop"
-    },
-    {
-      "id": "L2-029",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Places",
-      "traditional": "街市",
-      "simplified": "街市",
-      "jyutping": "gaai1 si5",
-      "english": "wet market"
-    },
-    {
-      "id": "L2-030",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Food & Drink",
-      "traditional": "牛肉",
-      "simplified": "牛肉",
-      "jyutping": "ngau4 juk6",
-      "english": "beef"
-    },
-    {
-      "id": "L2-031",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Food & Drink",
-      "traditional": "豬肉",
-      "simplified": "猪肉",
-      "jyutping": "zyu1 juk6",
-      "english": "pork"
-    },
-    {
-      "id": "L2-032",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Food & Drink",
-      "traditional": "雞",
-      "simplified": "鸡",
-      "jyutping": "gai1",
-      "english": "chicken"
-    },
-    {
-      "id": "L2-033",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Food & Drink",
-      "traditional": "魚",
-      "simplified": "鱼",
-      "jyutping": "jyu4",
-      "english": "fish"
-    },
-    {
-      "id": "L2-034",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Food & Drink",
-      "traditional": "菜",
-      "simplified": "菜",
-      "jyutping": "coi3",
-      "english": "vegetable"
-    },
-    {
-      "id": "L2-035",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Food & Drink",
-      "traditional": "生果",
-      "simplified": "生果",
-      "jyutping": "saang1 gwo2",
-      "english": "fruit"
-    },
-    {
-      "id": "L2-036",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Food & Drink",
-      "traditional": "雞蛋",
-      "simplified": "鸡蛋",
-      "jyutping": "gai1 daan2",
-      "english": "egg"
-    },
-    {
-      "id": "L2-037",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Common Verbs",
-      "traditional": "睇",
-      "simplified": "睇",
-      "jyutping": "tai2",
-      "english": "to look / to watch"
-    },
-    {
-      "id": "L2-038",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Common Verbs",
-      "traditional": "聽",
-      "simplified": "听",
-      "jyutping": "teng1",
-      "english": "to listen"
-    },
-    {
-      "id": "L2-039",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Common Verbs",
-      "traditional": "講",
-      "simplified": "讲",
-      "jyutping": "gong2",
-      "english": "to speak"
-    },
-    {
-      "id": "L2-040",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Common Verbs",
-      "traditional": "買",
-      "simplified": "买",
-      "jyutping": "maai5",
-      "english": "to buy"
-    },
-    {
-      "id": "L2-041",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Common Verbs",
-      "traditional": "賣",
-      "simplified": "卖",
-      "jyutping": "maai6",
-      "english": "to sell"
-    },
-    {
-      "id": "L2-042",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Common Verbs",
-      "traditional": "做",
-      "simplified": "做",
-      "jyutping": "zou6",
-      "english": "to do / to make"
-    },
-    {
-      "id": "L2-043",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Common Verbs",
-      "traditional": "嚟",
-      "simplified": "嚟",
-      "jyutping": "lai4",
-      "english": "to come"
-    },
-    {
-      "id": "L2-044",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Common Verbs",
-      "traditional": "行",
-      "simplified": "行",
-      "jyutping": "haang4",
-      "english": "to walk"
-    },
-    {
-      "id": "L2-045",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Everyday Phrases",
-      "traditional": "對唔住",
-      "simplified": "对唔住",
-      "jyutping": "deoi3 m4 zyu6",
-      "english": "sorry"
-    },
-    {
-      "id": "L2-046",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Everyday Phrases",
-      "traditional": "唔緊要",
-      "simplified": "唔紧要",
-      "jyutping": "m4 gan2 jiu3",
-      "english": "never mind"
-    },
-    {
-      "id": "L2-047",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Everyday Phrases",
-      "traditional": "唔好意思",
-      "simplified": "唔好意思",
-      "jyutping": "m4 hou2 ji3 si3",
-      "english": "excuse me / sorry"
-    },
-    {
-      "id": "L2-048",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Everyday Phrases",
-      "traditional": "冇問題",
-      "simplified": "冇问题",
-      "jyutping": "mou5 man6 tai4",
-      "english": "no problem"
-    },
-    {
-      "id": "L2-049",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Everyday Phrases",
-      "traditional": "好耐冇見",
-      "simplified": "好耐冇见",
-      "jyutping": "hou2 noi6 mou5 gin3",
-      "english": "long time no see"
-    },
-    {
-      "id": "L2-050",
-      "level": 2,
-      "levelName": "Beginner",
-      "category": "Everyday Phrases",
-      "traditional": "點呀",
-      "simplified": "点呀",
-      "jyutping": "dim2 aa1",
-      "english": "how's it going?"
-    },
-    {
-      "id": "L3-001",
+      "id": "S3-008",
       "level": 3,
-      "levelName": "Elementary",
-      "category": "Classifiers",
-      "traditional": "個",
-      "simplified": "个",
-      "jyutping": "go3",
-      "english": "general classifier"
-    },
-    {
-      "id": "L3-002",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Classifiers",
-      "traditional": "隻",
-      "simplified": "只",
-      "jyutping": "zek3",
-      "english": "classifier for animals"
-    },
-    {
-      "id": "L3-003",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Classifiers",
-      "traditional": "張",
-      "simplified": "张",
-      "jyutping": "zoeng1",
-      "english": "classifier for flat things"
-    },
-    {
-      "id": "L3-004",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Classifiers",
-      "traditional": "本",
-      "simplified": "本",
-      "jyutping": "bun2",
-      "english": "classifier for books"
-    },
-    {
-      "id": "L3-005",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Classifiers",
-      "traditional": "杯",
-      "simplified": "杯",
-      "jyutping": "bui1",
-      "english": "classifier for cups / a cup"
-    },
-    {
-      "id": "L3-006",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Classifiers",
-      "traditional": "件",
-      "simplified": "件",
-      "jyutping": "gin6",
-      "english": "classifier for items / clothes"
-    },
-    {
-      "id": "L3-007",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Classifiers",
-      "traditional": "條",
-      "simplified": "条",
-      "jyutping": "tiu4",
-      "english": "classifier for long things"
-    },
-    {
-      "id": "L3-008",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Body & Health",
-      "traditional": "頭",
-      "simplified": "头",
-      "jyutping": "tau4",
-      "english": "head"
-    },
-    {
-      "id": "L3-009",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Body & Health",
-      "traditional": "手",
-      "simplified": "手",
-      "jyutping": "sau2",
-      "english": "hand"
-    },
-    {
-      "id": "L3-010",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Body & Health",
-      "traditional": "腳",
-      "simplified": "脚",
-      "jyutping": "goek3",
-      "english": "foot / leg"
-    },
-    {
-      "id": "L3-011",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Body & Health",
-      "traditional": "眼",
-      "simplified": "眼",
-      "jyutping": "ngaan5",
-      "english": "eye"
-    },
-    {
-      "id": "L3-012",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Body & Health",
-      "traditional": "口",
-      "simplified": "口",
-      "jyutping": "hau2",
-      "english": "mouth"
-    },
-    {
-      "id": "L3-013",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Body & Health",
-      "traditional": "肚",
-      "simplified": "肚",
-      "jyutping": "tou5",
-      "english": "belly"
-    },
-    {
-      "id": "L3-014",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Body & Health",
-      "traditional": "病",
-      "simplified": "病",
-      "jyutping": "beng6",
-      "english": "illness / to be ill"
-    },
-    {
-      "id": "L3-015",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Weather",
-      "traditional": "天氣",
-      "simplified": "天气",
-      "jyutping": "tin1 hei3",
-      "english": "weather"
-    },
-    {
-      "id": "L3-016",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Weather",
-      "traditional": "落雨",
-      "simplified": "落雨",
-      "jyutping": "lok6 jyu5",
-      "english": "to rain"
-    },
-    {
-      "id": "L3-017",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Weather",
-      "traditional": "熱",
-      "simplified": "热",
-      "jyutping": "jit6",
-      "english": "hot"
-    },
-    {
-      "id": "L3-018",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Weather",
-      "traditional": "凍",
-      "simplified": "冻",
-      "jyutping": "dung3",
-      "english": "cold"
-    },
-    {
-      "id": "L3-019",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Weather",
-      "traditional": "太陽",
-      "simplified": "太阳",
-      "jyutping": "taai3 joeng4",
-      "english": "sun"
-    },
-    {
-      "id": "L3-020",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Weather",
-      "traditional": "風",
-      "simplified": "风",
-      "jyutping": "fung1",
-      "english": "wind"
-    },
-    {
-      "id": "L3-021",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Money & Shopping",
-      "traditional": "錢",
-      "simplified": "钱",
-      "jyutping": "cin2",
-      "english": "money"
-    },
-    {
-      "id": "L3-022",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Money & Shopping",
-      "traditional": "幾錢",
-      "simplified": "几钱",
-      "jyutping": "gei2 cin4",
-      "english": "how much does it cost?"
-    },
-    {
-      "id": "L3-023",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Money & Shopping",
-      "traditional": "平",
-      "simplified": "平",
-      "jyutping": "peng4",
-      "english": "cheap"
-    },
-    {
-      "id": "L3-024",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Money & Shopping",
-      "traditional": "貴",
-      "simplified": "贵",
-      "jyutping": "gwai3",
-      "english": "expensive"
-    },
-    {
-      "id": "L3-025",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Money & Shopping",
-      "traditional": "找錢",
-      "simplified": "找钱",
-      "jyutping": "zaau2 cin2",
-      "english": "to give change"
-    },
-    {
-      "id": "L3-026",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Money & Shopping",
-      "traditional": "買嘢",
-      "simplified": "买嘢",
-      "jyutping": "maai5 je5",
-      "english": "to go shopping"
-    },
-    {
-      "id": "L3-027",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Money & Shopping",
-      "traditional": "收銀",
-      "simplified": "收银",
-      "jyutping": "sau1 ngan2",
-      "english": "cashier"
-    },
-    {
-      "id": "L3-028",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Directions",
-      "traditional": "左邊",
-      "simplified": "左边",
-      "jyutping": "zo2 bin1",
-      "english": "left side"
-    },
-    {
-      "id": "L3-029",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Directions",
-      "traditional": "右邊",
-      "simplified": "右边",
-      "jyutping": "jau6 bin1",
-      "english": "right side"
-    },
-    {
-      "id": "L3-030",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Directions",
-      "traditional": "前面",
-      "simplified": "前面",
-      "jyutping": "cin4 min6",
-      "english": "in front"
-    },
-    {
-      "id": "L3-031",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Directions",
-      "traditional": "後面",
-      "simplified": "后面",
-      "jyutping": "hau6 min6",
-      "english": "behind"
-    },
-    {
-      "id": "L3-032",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Directions",
-      "traditional": "上面",
-      "simplified": "上面",
-      "jyutping": "soeng6 min6",
-      "english": "above"
-    },
-    {
-      "id": "L3-033",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Directions",
-      "traditional": "下面",
-      "simplified": "下面",
-      "jyutping": "haa6 min6",
-      "english": "below"
-    },
-    {
-      "id": "L3-034",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Directions",
-      "traditional": "對面",
-      "simplified": "对面",
-      "jyutping": "deoi3 min6",
-      "english": "opposite"
-    },
-    {
-      "id": "L3-035",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Transport",
-      "traditional": "巴士",
-      "simplified": "巴士",
-      "jyutping": "baa1 si2",
-      "english": "bus"
-    },
-    {
-      "id": "L3-036",
-      "level": 3,
-      "levelName": "Elementary",
+      "levelName": "Out & About in HK",
       "category": "Transport",
       "traditional": "地鐵",
       "simplified": "地铁",
       "jyutping": "dei6 tit3",
-      "english": "underground railway"
+      "english": "Subway / MTR",
+      "emoji": "🚇",
+      "literal": "underground iron",
+      "tip": "The fastest way to zip across Hong Kong!"
     },
     {
-      "id": "L3-037",
+      "id": "S3-009",
       "level": 3,
-      "levelName": "Elementary",
+      "levelName": "Out & About in HK",
+      "category": "Transport",
+      "traditional": "巴士",
+      "simplified": "巴士",
+      "jyutping": "baa1 si2",
+      "english": "Bus",
+      "emoji": "🚌",
+      "tip": "Direct sound loan from English 'bus'—double-deckers everywhere!"
+    },
+    {
+      "id": "S3-010",
+      "level": 3,
+      "levelName": "Out & About in HK",
       "category": "Transport",
       "traditional": "的士",
       "simplified": "的士",
       "jyutping": "dik1 si2",
-      "english": "taxi"
+      "english": "Taxi",
+      "emoji": "🚕",
+      "tip": "Sounds just like 'taxi'—famous red cabs in Hong Kong!"
     },
     {
-      "id": "L3-038",
+      "id": "S3-011",
       "level": 3,
-      "levelName": "Elementary",
+      "levelName": "Out & About in HK",
       "category": "Transport",
-      "traditional": "火車",
-      "simplified": "火车",
-      "jyutping": "fo2 ce1",
-      "english": "train"
+      "traditional": "行路",
+      "simplified": "行路",
+      "jyutping": "haang4 lou6",
+      "english": "To walk",
+      "emoji": "👟",
+      "literal": "walk the road",
+      "tip": "行 is haang4 (not hang4) when it means 'to walk'."
     },
     {
-      "id": "L3-039",
+      "id": "S3-012",
       "level": 3,
-      "levelName": "Elementary",
-      "category": "Transport",
-      "traditional": "飛機",
-      "simplified": "飞机",
-      "jyutping": "fei1 gei1",
-      "english": "aeroplane"
+      "levelName": "Out & About in HK",
+      "category": "Directions",
+      "traditional": "左邊",
+      "simplified": "左边",
+      "jyutping": "zo2 bin1",
+      "english": "Left side",
+      "emoji": "⬅️",
+      "tip": "'z' in Jyutping sounds like 'dz' in 'beds'—no buzzing!"
     },
     {
-      "id": "L3-040",
+      "id": "S3-013",
       "level": 3,
-      "levelName": "Elementary",
-      "category": "Transport",
-      "traditional": "船",
-      "simplified": "船",
-      "jyutping": "syun4",
-      "english": "boat / ship"
+      "levelName": "Out & About in HK",
+      "category": "Directions",
+      "traditional": "右邊",
+      "simplified": "右边",
+      "jyutping": "jau6 bin1",
+      "english": "Right side",
+      "emoji": "➡️",
+      "tip": "'j' sounds like English 'y', so jau6 rhymes with 'now' (with a 'y')."
     },
     {
-      "id": "L3-041",
+      "id": "S3-014",
       "level": 3,
-      "levelName": "Elementary",
+      "levelName": "Out & About in HK",
+      "category": "Weather",
+      "traditional": "落雨啦",
+      "simplified": "落雨啦",
+      "jyutping": "lok6 jyu5 laa3",
+      "english": "It's raining!",
+      "emoji": "☔",
+      "literal": "falling rain now!",
+      "tip": "啦 (laa3) at the end signals something just started happening.",
+      "chunks": [
+        {
+          "traditional": "落雨",
+          "jyutping": "lok6 jyu5",
+          "english": "raining"
+        },
+        {
+          "traditional": "啦",
+          "jyutping": "laa3",
+          "english": "(now!)"
+        }
+      ]
+    },
+    {
+      "id": "S3-015",
+      "level": 3,
+      "levelName": "Out & About in HK",
+      "category": "Weather",
+      "traditional": "好熱呀",
+      "simplified": "好热呀",
+      "jyutping": "hou2 jit6 aa3",
+      "english": "It's so hot!",
+      "emoji": "🥵",
+      "literal": "very hot!",
+      "tip": "jit6 sounds like 'yeet'—remember Jyutping 'j' = 'y'!",
+      "chunks": [
+        {
+          "traditional": "好熱",
+          "jyutping": "hou2 jit6",
+          "english": "so hot"
+        },
+        {
+          "traditional": "呀",
+          "jyutping": "aa3",
+          "english": "!"
+        }
+      ]
+    },
+    {
+      "id": "S3-016",
+      "level": 3,
+      "levelName": "Out & About in HK",
+      "category": "Weather",
+      "traditional": "好凍呀",
+      "simplified": "好冻呀",
+      "jyutping": "hou2 dung3 aa3",
+      "english": "It's so cold!",
+      "emoji": "🥶",
+      "literal": "very cold!",
+      "tip": "Same 凍 (dung3) you saw in 凍檸茶 (iced lemon tea)!",
+      "chunks": [
+        {
+          "traditional": "好凍",
+          "jyutping": "hou2 dung3",
+          "english": "so cold"
+        },
+        {
+          "traditional": "呀",
+          "jyutping": "aa3",
+          "english": "!"
+        }
+      ]
+    },
+    {
+      "id": "S4-001",
+      "level": 4,
+      "levelName": "Market & Shopping",
+      "category": "Shopping",
+      "traditional": "買嘢",
+      "simplified": "买嘢",
+      "jyutping": "maai5 je5",
+      "english": "Go shopping / buy stuff",
+      "emoji": "🛍️",
+      "literal": "buy things",
+      "tip": "嘢 (je5) is a superpower Cantonese word meaning 'thing' or 'stuff'!"
+    },
+    {
+      "id": "S4-002",
+      "level": 4,
+      "levelName": "Market & Shopping",
+      "category": "Shopping",
+      "traditional": "街市",
+      "simplified": "街市",
+      "jyutping": "gaai1 si5",
+      "english": "Wet market",
+      "emoji": "🥬",
+      "literal": "street market",
+      "tip": "Bustling neighbourhood markets for fresh fruit, veggies, and fish."
+    },
+    {
+      "id": "S4-003",
+      "level": 4,
+      "levelName": "Market & Shopping",
+      "category": "Shopping",
+      "traditional": "舖頭",
+      "simplified": "铺头",
+      "jyutping": "pou3 tau2",
+      "english": "Shop / store",
+      "emoji": "🏪",
+      "tip": "Everyday spoken Cantonese—locals say 舖頭 instead of textbook 商店."
+    },
+    {
+      "id": "S4-004",
+      "level": 4,
+      "levelName": "Market & Shopping",
+      "category": "Prices",
+      "traditional": "幾多錢呀",
+      "simplified": "几多钱呀",
+      "jyutping": "gei2 do1 cin2 aa3",
+      "english": "How much is it?",
+      "emoji": "💰",
+      "literal": "how much money?",
+      "tip": "Point to anything at a market and ask 幾多錢呀?",
+      "chunks": [
+        {
+          "traditional": "幾多",
+          "jyutping": "gei2 do1",
+          "english": "how much"
+        },
+        {
+          "traditional": "錢",
+          "jyutping": "cin2",
+          "english": "money"
+        },
+        {
+          "traditional": "呀",
+          "jyutping": "aa3",
+          "english": "?"
+        }
+      ]
+    },
+    {
+      "id": "S4-005",
+      "level": 4,
+      "levelName": "Market & Shopping",
+      "category": "Prices",
+      "traditional": "好平呀",
+      "simplified": "好平呀",
+      "jyutping": "hou2 peng4 aa3",
+      "english": "So cheap!",
+      "emoji": "🏷️",
+      "literal": "very cheap!",
+      "tip": "平 is peng4 when talking about prices!",
+      "chunks": [
+        {
+          "traditional": "好平",
+          "jyutping": "hou2 peng4",
+          "english": "so cheap"
+        },
+        {
+          "traditional": "呀",
+          "jyutping": "aa3",
+          "english": "!"
+        }
+      ]
+    },
+    {
+      "id": "S4-006",
+      "level": 4,
+      "levelName": "Market & Shopping",
+      "category": "Prices",
+      "traditional": "太貴啦",
+      "simplified": "太贵啦",
+      "jyutping": "taai3 gwai3 laa3",
+      "english": "Too expensive!",
+      "emoji": "😮",
+      "literal": "too expensive!",
+      "tip": "Say it with a playful smile if you're at a street market!",
+      "chunks": [
+        {
+          "traditional": "太貴",
+          "jyutping": "taai3 gwai3",
+          "english": "too expensive"
+        },
+        {
+          "traditional": "啦",
+          "jyutping": "laa3",
+          "english": "!"
+        }
+      ]
+    },
+    {
+      "id": "S4-007",
+      "level": 4,
+      "levelName": "Market & Shopping",
+      "category": "Prices",
+      "traditional": "平啲得唔得呀",
+      "simplified": "平啲得唔得呀",
+      "jyutping": "peng4 di1 dak1 m4 dak1 aa3",
+      "english": "Could it be a bit cheaper?",
+      "emoji": "😉",
+      "literal": "cheaper a-bit, okay-not-okay?",
+      "tip": "得唔得 (dak1 m4 dak1) means 'Is it okay?'—super useful everywhere!",
+      "chunks": [
+        {
+          "traditional": "平啲",
+          "jyutping": "peng4 di1",
+          "english": "a bit cheaper"
+        },
+        {
+          "traditional": "得唔得",
+          "jyutping": "dak1 m4 dak1",
+          "english": "is that okay"
+        },
+        {
+          "traditional": "呀",
+          "jyutping": "aa3",
+          "english": "?"
+        }
+      ]
+    },
+    {
+      "id": "S4-008",
+      "level": 4,
+      "levelName": "Market & Shopping",
+      "category": "Market Food",
+      "traditional": "生果",
+      "simplified": "生果",
+      "jyutping": "saang1 gwo2",
+      "english": "Fruit",
+      "emoji": "🍎",
+      "literal": "fresh fruit",
+      "tip": "Cantonese says 生果 (saang1 gwo2) instead of Mandarin 水果!"
+    },
+    {
+      "id": "S4-009",
+      "level": 4,
+      "levelName": "Market & Shopping",
+      "category": "Market Food",
+      "traditional": "魚",
+      "simplified": "鱼",
+      "jyutping": "jyu2",
+      "english": "Fish",
+      "emoji": "🐟",
+      "tip": "Standalone 'fish' uses rising tone jyu2 (tone 2) in real Cantonese."
+    },
+    {
+      "id": "S4-010",
+      "level": 4,
+      "levelName": "Market & Shopping",
+      "category": "Market Food",
+      "traditional": "雞蛋",
+      "simplified": "鸡蛋",
+      "jyutping": "gai1 daan2",
+      "english": "Egg",
+      "emoji": "🥚",
+      "literal": "chicken egg",
+      "tip": "Eggs at the market are often bought by the half-dozen or dozen."
+    },
+    {
+      "id": "S4-011",
+      "level": 4,
+      "levelName": "Market & Shopping",
+      "category": "Market Food",
+      "traditional": "菜",
+      "simplified": "菜",
+      "jyutping": "coi3",
+      "english": "Vegetables",
+      "emoji": "🥬",
+      "tip": "'c' in Jyutping sounds like 'ts' in 'cats'—so coi3 sounds like 'tsoi'!"
+    },
+    {
+      "id": "S4-012",
+      "level": 4,
+      "levelName": "Market & Shopping",
+      "category": "Counting",
+      "traditional": "一個",
+      "simplified": "一个",
+      "jyutping": "jat1 go3",
+      "english": "One (item)",
+      "emoji": "1️⃣",
+      "literal": "one + counter",
+      "tip": "個 (go3) is the all-purpose counter—great when you're starting out!"
+    },
+    {
+      "id": "S4-013",
+      "level": 4,
+      "levelName": "Market & Shopping",
+      "category": "Counting",
+      "traditional": "兩個",
+      "simplified": "两个",
+      "jyutping": "loeng5 go3",
+      "english": "Two (items)",
+      "emoji": "2️⃣",
+      "literal": "two + counter",
+      "tip": "Always use 兩 (loeng5) before a counter—never 二個!"
+    },
+    {
+      "id": "S4-014",
+      "level": 4,
+      "levelName": "Market & Shopping",
+      "category": "Checkout",
+      "traditional": "要唔要袋呀",
+      "simplified": "要唔要袋呀",
+      "jyutping": "jiu3 m4 jiu3 doi2 aa3",
+      "english": "Do you need a bag?",
+      "emoji": "🛍️",
+      "literal": "want-not-want bag?",
+      "tip": "You'll hear this at almost every checkout counter in Hong Kong!",
+      "chunks": [
+        {
+          "traditional": "要唔要",
+          "jyutping": "jiu3 m4 jiu3",
+          "english": "do you want"
+        },
+        {
+          "traditional": "袋",
+          "jyutping": "doi2",
+          "english": "a bag"
+        },
+        {
+          "traditional": "呀",
+          "jyutping": "aa3",
+          "english": "?"
+        }
+      ]
+    },
+    {
+      "id": "S4-015",
+      "level": 4,
+      "levelName": "Market & Shopping",
+      "category": "Checkout",
+      "traditional": "唔使啦唔該",
+      "simplified": "唔使啦唔该",
+      "jyutping": "m4 sai2 laa1 m4 goi1",
+      "english": "No need, thanks!",
+      "emoji": "🙌",
+      "literal": "no need, thanks!",
+      "tip": "Polite and breezy—great when declining a bag or extra napkins.",
+      "chunks": [
+        {
+          "traditional": "唔使啦",
+          "jyutping": "m4 sai2 laa1",
+          "english": "no need"
+        },
+        {
+          "traditional": "唔該",
+          "jyutping": "m4 goi1",
+          "english": "thanks"
+        }
+      ]
+    },
+    {
+      "id": "S4-016",
+      "level": 4,
+      "levelName": "Market & Shopping",
+      "category": "Checkout",
+      "traditional": "找錢",
+      "simplified": "找钱",
+      "jyutping": "zaau2 cin2",
+      "english": "Give change",
+      "emoji": "🪙",
+      "literal": "find/return money",
+      "tip": "Cashiers say 找錢 when handing back your coins and notes."
+    },
+    {
+      "id": "S5-001",
+      "level": 5,
+      "levelName": "Feelings & Daily Play",
+      "category": "Feelings",
+      "traditional": "好開心呀",
+      "simplified": "好开心呀",
+      "jyutping": "hou2 hoi1 sam1 aa3",
+      "english": "I'm so happy!",
+      "emoji": "😄",
+      "literal": "very open heart!",
+      "tip": "開心 literally means 'open heart'—how lovely is that?",
+      "chunks": [
+        {
+          "traditional": "好開心",
+          "jyutping": "hou2 hoi1 sam1",
+          "english": "so happy"
+        },
+        {
+          "traditional": "呀",
+          "jyutping": "aa3",
+          "english": "!"
+        }
+      ]
+    },
+    {
+      "id": "S5-002",
+      "level": 5,
+      "levelName": "Feelings & Daily Play",
+      "category": "Feelings",
+      "traditional": "好攰呀",
+      "simplified": "好攰呀",
+      "jyutping": "hou2 gui6 aa3",
+      "english": "I'm so tired!",
+      "emoji": "🥱",
+      "literal": "very tired!",
+      "tip": "攰 (gui6) is the real spoken Cantonese word for tired.",
+      "chunks": [
+        {
+          "traditional": "好攰",
+          "jyutping": "hou2 gui6",
+          "english": "so tired"
+        },
+        {
+          "traditional": "呀",
+          "jyutping": "aa3",
+          "english": "!"
+        }
+      ]
+    },
+    {
+      "id": "S5-003",
+      "level": 5,
+      "levelName": "Feelings & Daily Play",
+      "category": "Feelings",
+      "traditional": "眼瞓",
+      "simplified": "眼瞓",
+      "jyutping": "ngaan5 fan3",
+      "english": "Sleepy",
+      "emoji": "😴",
+      "literal": "eyes sleepy",
+      "tip": "Start with 'ng' like the end of 'sing'—ngaan5!"
+    },
+    {
+      "id": "S5-004",
+      "level": 5,
+      "levelName": "Feelings & Daily Play",
+      "category": "Feelings",
+      "traditional": "嬲",
+      "simplified": "嬲",
+      "jyutping": "nau1",
+      "english": "Angry / mad",
+      "emoji": "😠",
+      "tip": "Fun visual clue: the character is 男+女+男 (a classic squabble)!"
+    },
+    {
+      "id": "S5-005",
+      "level": 5,
+      "levelName": "Feelings & Daily Play",
+      "category": "Feelings",
+      "traditional": "唔好驚",
+      "simplified": "唔好惊",
+      "jyutping": "m4 hou2 geng1",
+      "english": "Don't be scared!",
+      "emoji": "🫶",
+      "literal": "don't fear",
+      "tip": "Put 唔好 (m4 hou2) before any verb to say 'Don't...'!",
+      "chunks": [
+        {
+          "traditional": "唔好",
+          "jyutping": "m4 hou2",
+          "english": "don't"
+        },
+        {
+          "traditional": "驚",
+          "jyutping": "geng1",
+          "english": "be scared"
+        }
+      ]
+    },
+    {
+      "id": "S5-006",
+      "level": 5,
+      "levelName": "Feelings & Daily Play",
+      "category": "Being Kind",
+      "traditional": "對唔住",
+      "simplified": "对唔住",
+      "jyutping": "deoi3 m4 zyu6",
+      "english": "I'm really sorry",
+      "emoji": "🙇",
+      "tip": "A sincere apology when you've made a real mistake."
+    },
+    {
+      "id": "S5-007",
+      "level": 5,
+      "levelName": "Feelings & Daily Play",
+      "category": "Being Kind",
+      "traditional": "唔好意思",
+      "simplified": "唔好意思",
+      "jyutping": "m4 hou2 ji3 si3",
+      "english": "Excuse me / oops, sorry",
+      "emoji": "😅",
+      "literal": "embarrassed",
+      "tip": "Use this for light apologies, interrupting politely, or squeezing past."
+    },
+    {
+      "id": "S5-008",
+      "level": 5,
+      "levelName": "Feelings & Daily Play",
+      "category": "Being Kind",
+      "traditional": "唔緊要",
+      "simplified": "唔紧要",
+      "jyutping": "m4 gan2 jiu3",
+      "english": "No worries / it's okay",
+      "emoji": "😊",
+      "literal": "not important",
+      "tip": "The warmest response when someone says 對唔住 or 唔好意思!"
+    },
+    {
+      "id": "S5-009",
+      "level": 5,
+      "levelName": "Feelings & Daily Play",
+      "category": "Being Kind",
+      "traditional": "冇問題",
+      "simplified": "冇问题",
+      "jyutping": "mou5 man6 tai4",
+      "english": "No problem!",
+      "emoji": "👌",
+      "literal": "no problem",
+      "tip": "冇 (mou5) means 'don't have'—so 冇問題 is literally 'no problem'!"
+    },
+    {
+      "id": "S5-010",
+      "level": 5,
+      "levelName": "Feelings & Daily Play",
       "category": "Daily Routine",
-      "traditional": "起身",
-      "simplified": "起身",
-      "jyutping": "hei2 san1",
-      "english": "to get up"
+      "traditional": "起身啦",
+      "simplified": "起身啦",
+      "jyutping": "hei2 san1 laa1",
+      "english": "Wake up / get up!",
+      "emoji": "⏰",
+      "literal": "rise body!",
+      "tip": "What every Hong Kong parent calls out on school mornings!",
+      "chunks": [
+        {
+          "traditional": "起身",
+          "jyutping": "hei2 san1",
+          "english": "get up"
+        },
+        {
+          "traditional": "啦",
+          "jyutping": "laa1",
+          "english": "(come on!)"
+        }
+      ]
     },
     {
-      "id": "L3-042",
-      "level": 3,
-      "levelName": "Elementary",
+      "id": "S5-011",
+      "level": 5,
+      "levelName": "Feelings & Daily Play",
       "category": "Daily Routine",
       "traditional": "瞓覺",
       "simplified": "瞓觉",
       "jyutping": "fan3 gaau3",
-      "english": "to sleep"
+      "english": "Go to sleep",
+      "emoji": "🛌",
+      "tip": "Distinctly Cantonese—uses 瞓 instead of Mandarin 睡."
     },
     {
-      "id": "L3-043",
-      "level": 3,
-      "levelName": "Elementary",
+      "id": "S5-012",
+      "level": 5,
+      "levelName": "Feelings & Daily Play",
       "category": "Daily Routine",
       "traditional": "沖涼",
       "simplified": "冲凉",
       "jyutping": "cung1 loeng4",
-      "english": "to take a shower"
+      "english": "Take a shower / bath",
+      "emoji": "🚿",
+      "literal": "rinse cool",
+      "tip": "Even a hot bath is called 沖涼 ('rinse cool') in Cantonese!"
     },
     {
-      "id": "L3-044",
-      "level": 3,
-      "levelName": "Elementary",
+      "id": "S5-013",
+      "level": 5,
+      "levelName": "Feelings & Daily Play",
+      "category": "Daily Routine",
+      "traditional": "返學",
+      "simplified": "返学",
+      "jyutping": "faan1 hok6",
+      "english": "Go to school",
+      "emoji": "🎒",
+      "literal": "return to study",
+      "tip": "返 (faan1) is used for going to places you visit regularly!"
+    },
+    {
+      "id": "S5-014",
+      "level": 5,
+      "levelName": "Feelings & Daily Play",
       "category": "Daily Routine",
       "traditional": "返工",
       "simplified": "返工",
       "jyutping": "faan1 gung1",
-      "english": "to go to work"
+      "english": "Go to work",
+      "emoji": "💼",
+      "literal": "return to work",
+      "tip": "Pairs neatly with 返學 (go to school) and 返屋企 (go home)."
     },
     {
-      "id": "L3-045",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Daily Routine",
-      "traditional": "放工",
-      "simplified": "放工",
-      "jyutping": "fong3 gung1",
-      "english": "to finish work"
-    },
-    {
-      "id": "L3-046",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Daily Routine",
-      "traditional": "食飯",
-      "simplified": "食饭",
-      "jyutping": "sik6 faan6",
-      "english": "to have a meal"
-    },
-    {
-      "id": "L3-047",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Daily Routine",
-      "traditional": "洗手",
-      "simplified": "洗手",
-      "jyutping": "sai2 sau2",
-      "english": "to wash one's hands"
-    },
-    {
-      "id": "L3-048",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Daily Routine",
-      "traditional": "換衫",
-      "simplified": "换衫",
-      "jyutping": "wun6 saam1",
-      "english": "to change clothes"
-    },
-    {
-      "id": "L3-049",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Daily Routine",
-      "traditional": "出街",
-      "simplified": "出街",
-      "jyutping": "ceot1 gaai1",
-      "english": "to go out"
-    },
-    {
-      "id": "L3-050",
-      "level": 3,
-      "levelName": "Elementary",
-      "category": "Daily Routine",
-      "traditional": "休息",
-      "simplified": "休息",
-      "jyutping": "jau1 sik1",
-      "english": "to rest"
-    },
-    {
-      "id": "L4-001",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Emotions",
-      "traditional": "開心",
-      "simplified": "开心",
-      "jyutping": "hoi1 sam1",
-      "english": "happy"
-    },
-    {
-      "id": "L4-002",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Emotions",
-      "traditional": "傷心",
-      "simplified": "伤心",
-      "jyutping": "soeng1 sam1",
-      "english": "sad"
-    },
-    {
-      "id": "L4-003",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Emotions",
-      "traditional": "嬲",
-      "simplified": "嬲",
-      "jyutping": "nau1",
-      "english": "angry"
-    },
-    {
-      "id": "L4-004",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Emotions",
-      "traditional": "驚",
-      "simplified": "惊",
-      "jyutping": "geng1",
-      "english": "afraid"
-    },
-    {
-      "id": "L4-005",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Emotions",
-      "traditional": "眼瞓",
-      "simplified": "眼瞓",
-      "jyutping": "ngaan5 fan3",
-      "english": "sleepy"
-    },
-    {
-      "id": "L4-006",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Emotions",
-      "traditional": "緊張",
-      "simplified": "紧张",
-      "jyutping": "gan2 zoeng1",
-      "english": "nervous"
-    },
-    {
-      "id": "L4-007",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Emotions",
-      "traditional": "興奮",
-      "simplified": "兴奋",
-      "jyutping": "hing1 fan5",
-      "english": "excited"
-    },
-    {
-      "id": "L4-008",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Work & Study",
-      "traditional": "工作",
-      "simplified": "工作",
-      "jyutping": "gung1 zok3",
-      "english": "work / job"
-    },
-    {
-      "id": "L4-009",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Work & Study",
-      "traditional": "返學",
-      "simplified": "返学",
-      "jyutping": "faan1 hok6",
-      "english": "to go to school"
-    },
-    {
-      "id": "L4-010",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Work & Study",
-      "traditional": "功課",
-      "simplified": "功课",
-      "jyutping": "gung1 fo3",
-      "english": "homework"
-    },
-    {
-      "id": "L4-011",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Work & Study",
-      "traditional": "考試",
-      "simplified": "考试",
-      "jyutping": "haau2 si5",
-      "english": "exam"
-    },
-    {
-      "id": "L4-012",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Work & Study",
-      "traditional": "老師",
-      "simplified": "老师",
-      "jyutping": "lou5 si1",
-      "english": "teacher"
-    },
-    {
-      "id": "L4-013",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Work & Study",
-      "traditional": "學生",
-      "simplified": "学生",
-      "jyutping": "hok6 saang1",
-      "english": "student"
-    },
-    {
-      "id": "L4-014",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Work & Study",
-      "traditional": "同事",
-      "simplified": "同事",
-      "jyutping": "tung4 si6",
-      "english": "colleague"
-    },
-    {
-      "id": "L4-015",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Descriptions",
-      "traditional": "大",
-      "simplified": "大",
-      "jyutping": "daai6",
-      "english": "big"
-    },
-    {
-      "id": "L4-016",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Descriptions",
-      "traditional": "細",
-      "simplified": "细",
-      "jyutping": "sai3",
-      "english": "small"
-    },
-    {
-      "id": "L4-017",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Descriptions",
-      "traditional": "高",
-      "simplified": "高",
-      "jyutping": "gou1",
-      "english": "tall / high"
-    },
-    {
-      "id": "L4-018",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Descriptions",
-      "traditional": "矮",
-      "simplified": "矮",
-      "jyutping": "ai2",
-      "english": "short (in height)"
-    },
-    {
-      "id": "L4-019",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Descriptions",
-      "traditional": "靚",
-      "simplified": "靓",
-      "jyutping": "leng3",
-      "english": "pretty / good-looking"
-    },
-    {
-      "id": "L4-020",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Descriptions",
-      "traditional": "快",
-      "simplified": "快",
-      "jyutping": "faai3",
-      "english": "fast"
-    },
-    {
-      "id": "L4-021",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Descriptions",
-      "traditional": "慢",
-      "simplified": "慢",
-      "jyutping": "maan6",
-      "english": "slow"
-    },
-    {
-      "id": "L4-022",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Descriptions",
-      "traditional": "難",
-      "simplified": "难",
-      "jyutping": "naan4",
-      "english": "difficult"
-    },
-    {
-      "id": "L4-023",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Communication",
-      "traditional": "電話",
-      "simplified": "电话",
-      "jyutping": "din6 waa2",
-      "english": "telephone"
-    },
-    {
-      "id": "L4-024",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Communication",
-      "traditional": "打電話",
-      "simplified": "打电话",
-      "jyutping": "daa2 din6 waa2",
-      "english": "to make a phone call"
-    },
-    {
-      "id": "L4-025",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Communication",
-      "traditional": "短訊",
-      "simplified": "短讯",
-      "jyutping": "dyun2 seon3",
-      "english": "text message"
-    },
-    {
-      "id": "L4-026",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Communication",
-      "traditional": "電郵",
-      "simplified": "电邮",
-      "jyutping": "din6 jau4",
-      "english": "email"
-    },
-    {
-      "id": "L4-027",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Communication",
-      "traditional": "傾偈",
-      "simplified": "倾偈",
-      "jyutping": "king1 gai2",
-      "english": "to chat"
-    },
-    {
-      "id": "L4-028",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Communication",
-      "traditional": "問",
-      "simplified": "问",
-      "jyutping": "man6",
-      "english": "to ask"
-    },
-    {
-      "id": "L4-029",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Communication",
-      "traditional": "答",
-      "simplified": "答",
-      "jyutping": "daap3",
-      "english": "to answer"
-    },
-    {
-      "id": "L4-030",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Food Culture",
-      "traditional": "飲茶",
-      "simplified": "饮茶",
-      "jyutping": "jam2 caa4",
-      "english": "to go for dim sum"
-    },
-    {
-      "id": "L4-031",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Food Culture",
-      "traditional": "點心",
-      "simplified": "点心",
-      "jyutping": "dim2 sam1",
-      "english": "dim sum"
-    },
-    {
-      "id": "L4-032",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Food Culture",
-      "traditional": "燒賣",
-      "simplified": "烧卖",
-      "jyutping": "siu1 maai6",
-      "english": "siu mai dumpling"
-    },
-    {
-      "id": "L4-033",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Food Culture",
-      "traditional": "蝦餃",
-      "simplified": "虾饺",
-      "jyutping": "haa1 gaau2",
-      "english": "prawn dumpling"
-    },
-    {
-      "id": "L4-034",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Food Culture",
-      "traditional": "奶茶",
-      "simplified": "奶茶",
-      "jyutping": "naai5 caa4",
-      "english": "milk tea"
-    },
-    {
-      "id": "L4-035",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Food Culture",
-      "traditional": "餐牌",
-      "simplified": "餐牌",
-      "jyutping": "caan1 paai4",
-      "english": "menu"
-    },
-    {
-      "id": "L4-036",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Connectives",
-      "traditional": "但係",
-      "simplified": "但系",
-      "jyutping": "daan6 hai6",
-      "english": "but"
-    },
-    {
-      "id": "L4-037",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Connectives",
-      "traditional": "因為",
-      "simplified": "因为",
-      "jyutping": "jan1 wai6",
-      "english": "because"
-    },
-    {
-      "id": "L4-038",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Connectives",
-      "traditional": "所以",
-      "simplified": "所以",
-      "jyutping": "so2 ji5",
-      "english": "so / therefore"
-    },
-    {
-      "id": "L4-039",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Connectives",
-      "traditional": "如果",
-      "simplified": "如果",
-      "jyutping": "jyu4 gwo2",
-      "english": "if"
-    },
-    {
-      "id": "L4-040",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Connectives",
-      "traditional": "不過",
-      "simplified": "不过",
-      "jyutping": "bat1 gwo3",
-      "english": "however"
-    },
-    {
-      "id": "L4-041",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Connectives",
-      "traditional": "同埋",
-      "simplified": "同埋",
-      "jyutping": "tung4 maai4",
-      "english": "and / together with"
-    },
-    {
-      "id": "L4-042",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Connectives",
-      "traditional": "或者",
-      "simplified": "或者",
-      "jyutping": "waak6 ze2",
-      "english": "or / perhaps"
-    },
-    {
-      "id": "L4-043",
-      "level": 4,
-      "levelName": "Intermediate",
-      "category": "Connectives",
-      "traditional": "雖然",
-      "simplified": "虽然",
-      "jyutping": "seoi1 jin4",
-      "english": "although"
-    },
-    {
-      "id": "L5-001",
+      "id": "S5-015",
       "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Abstract Nouns",
-      "traditional": "意見",
-      "simplified": "意见",
-      "jyutping": "ji3 gin3",
-      "english": "opinion"
+      "levelName": "Feelings & Daily Play",
+      "category": "Play & Cheer",
+      "traditional": "一齊玩啦",
+      "simplified": "一齐玩啦",
+      "jyutping": "jat1 cai4 waan2 laa1",
+      "english": "Let's play together!",
+      "emoji": "🎮",
+      "literal": "together play!",
+      "tip": "一齊 (jat1 cai4) means 'together'—kids and friends use this all day!",
+      "chunks": [
+        {
+          "traditional": "一齊",
+          "jyutping": "jat1 cai4",
+          "english": "together"
+        },
+        {
+          "traditional": "玩",
+          "jyutping": "waan2",
+          "english": "play"
+        },
+        {
+          "traditional": "啦",
+          "jyutping": "laa1",
+          "english": "(let's!)"
+        }
+      ]
     },
     {
-      "id": "L5-002",
+      "id": "S5-016",
       "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Abstract Nouns",
-      "traditional": "經驗",
-      "simplified": "经验",
-      "jyutping": "ging1 jim6",
-      "english": "experience"
-    },
-    {
-      "id": "L5-003",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Abstract Nouns",
-      "traditional": "機會",
-      "simplified": "机会",
-      "jyutping": "gei1 wui6",
-      "english": "opportunity"
-    },
-    {
-      "id": "L5-004",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Abstract Nouns",
-      "traditional": "問題",
-      "simplified": "问题",
-      "jyutping": "man6 tai4",
-      "english": "problem / question"
-    },
-    {
-      "id": "L5-005",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Abstract Nouns",
-      "traditional": "原因",
-      "simplified": "原因",
-      "jyutping": "jyun4 jan1",
-      "english": "reason / cause"
-    },
-    {
-      "id": "L5-006",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Abstract Nouns",
-      "traditional": "結果",
-      "simplified": "结果",
-      "jyutping": "git3 gwo2",
-      "english": "result"
-    },
-    {
-      "id": "L5-007",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Abstract Nouns",
-      "traditional": "目標",
-      "simplified": "目标",
-      "jyutping": "muk6 biu1",
-      "english": "goal"
-    },
-    {
-      "id": "L5-008",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Society",
-      "traditional": "社會",
-      "simplified": "社会",
-      "jyutping": "se5 wui2",
-      "english": "society"
-    },
-    {
-      "id": "L5-009",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Society",
-      "traditional": "政府",
-      "simplified": "政府",
-      "jyutping": "zing3 fu2",
-      "english": "government"
-    },
-    {
-      "id": "L5-010",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Society",
-      "traditional": "經濟",
-      "simplified": "经济",
-      "jyutping": "ging1 zai3",
-      "english": "economy"
-    },
-    {
-      "id": "L5-011",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Society",
-      "traditional": "文化",
-      "simplified": "文化",
-      "jyutping": "man4 faa3",
-      "english": "culture"
-    },
-    {
-      "id": "L5-012",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Society",
-      "traditional": "環境",
-      "simplified": "环境",
-      "jyutping": "waan4 ging2",
-      "english": "environment"
-    },
-    {
-      "id": "L5-013",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Society",
-      "traditional": "新聞",
-      "simplified": "新闻",
-      "jyutping": "san1 man4",
-      "english": "news"
-    },
-    {
-      "id": "L5-014",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Society",
-      "traditional": "歷史",
-      "simplified": "历史",
-      "jyutping": "lik6 si2",
-      "english": "history"
-    },
-    {
-      "id": "L5-015",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Opinion & Modality",
-      "traditional": "應該",
-      "simplified": "应该",
-      "jyutping": "jing1 goi1",
-      "english": "should"
-    },
-    {
-      "id": "L5-016",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Opinion & Modality",
-      "traditional": "可能",
-      "simplified": "可能",
-      "jyutping": "ho2 nang4",
-      "english": "maybe / possible"
-    },
-    {
-      "id": "L5-017",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Opinion & Modality",
-      "traditional": "一定",
-      "simplified": "一定",
-      "jyutping": "jat1 ding6",
-      "english": "definitely"
-    },
-    {
-      "id": "L5-018",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Opinion & Modality",
-      "traditional": "好似",
-      "simplified": "好似",
-      "jyutping": "hou2 ci5",
-      "english": "to seem / to resemble"
-    },
-    {
-      "id": "L5-019",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Opinion & Modality",
-      "traditional": "覺得",
-      "simplified": "觉得",
-      "jyutping": "gok3 dak1",
-      "english": "to feel / to think"
-    },
-    {
-      "id": "L5-020",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Opinion & Modality",
-      "traditional": "希望",
-      "simplified": "希望",
-      "jyutping": "hei1 mong6",
-      "english": "to hope"
-    },
-    {
-      "id": "L5-021",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Opinion & Modality",
-      "traditional": "需要",
-      "simplified": "需要",
-      "jyutping": "seoi1 jiu3",
-      "english": "to need"
-    },
-    {
-      "id": "L5-022",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Adverbs & Nuance",
-      "traditional": "特別",
-      "simplified": "特别",
-      "jyutping": "dak6 bit6",
-      "english": "especially / special"
-    },
-    {
-      "id": "L5-023",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Adverbs & Nuance",
-      "traditional": "突然",
-      "simplified": "突然",
-      "jyutping": "dat6 jin4",
-      "english": "suddenly"
-    },
-    {
-      "id": "L5-024",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Adverbs & Nuance",
-      "traditional": "差唔多",
-      "simplified": "差唔多",
-      "jyutping": "caa1 m4 do1",
-      "english": "almost / about the same"
-    },
-    {
-      "id": "L5-025",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Adverbs & Nuance",
-      "traditional": "至少",
-      "simplified": "至少",
-      "jyutping": "zi3 siu2",
-      "english": "at least"
-    },
-    {
-      "id": "L5-026",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Adverbs & Nuance",
-      "traditional": "已經",
-      "simplified": "已经",
-      "jyutping": "ji5 ging1",
-      "english": "already"
-    },
-    {
-      "id": "L5-027",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Adverbs & Nuance",
-      "traditional": "仍然",
-      "simplified": "仍然",
-      "jyutping": "jing4 jin4",
-      "english": "still"
-    },
-    {
-      "id": "L5-028",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Adverbs & Nuance",
-      "traditional": "終於",
-      "simplified": "终于",
-      "jyutping": "zung1 jyu1",
-      "english": "finally"
-    },
-    {
-      "id": "L5-029",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Useful Phrases",
-      "traditional": "你食咗飯未",
-      "simplified": "你食咗飯未",
-      "jyutping": "nei5 sik6 zo2 faan6 mei6",
-      "english": "have you eaten yet?"
-    },
-    {
-      "id": "L5-030",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Useful Phrases",
-      "traditional": "唔使客氣",
-      "simplified": "唔使客气",
-      "jyutping": "m4 sai2 haak3 hei3",
-      "english": "you're welcome"
-    },
-    {
-      "id": "L5-031",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Useful Phrases",
-      "traditional": "慢慢嚟",
-      "simplified": "慢慢嚟",
-      "jyutping": "maan6 maan2 lai4",
-      "english": "take it easy"
-    },
-    {
-      "id": "L5-032",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Useful Phrases",
+      "levelName": "Feelings & Daily Play",
+      "category": "Play & Cheer",
       "traditional": "加油",
       "simplified": "加油",
-      "jyutping": "gaa1 jau4",
-      "english": "keep it up!"
+      "jyutping": "gaa1 jau2",
+      "english": "You got this! / Keep going!",
+      "emoji": "🔥",
+      "literal": "add oil!",
+      "tip": "Literally 'add fuel!'—the universal cheer for games, school, or work."
     },
     {
-      "id": "L5-033",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Useful Phrases",
+      "id": "S6-001",
+      "level": 6,
+      "levelName": "Sound Like a Local",
+      "category": "Reactions",
+      "traditional": "係呀",
+      "simplified": "系呀",
+      "jyutping": "hai6 aa3",
+      "english": "Yeah / Yes!",
+      "emoji": "✅",
+      "literal": "is + warm 'aa3'",
+      "tip": "Adding 呀 softens 係 so you sound friendly instead of robotic."
+    },
+    {
+      "id": "S6-002",
+      "level": 6,
+      "levelName": "Sound Like a Local",
+      "category": "Reactions",
+      "traditional": "唔係呀",
+      "simplified": "唔系呀",
+      "jyutping": "m4 hai6 aa3",
+      "english": "Nope / Not really",
+      "emoji": "❌",
+      "literal": "not is + 'aa3'",
+      "tip": "Polite, natural way to correct something."
+    },
+    {
+      "id": "S6-003",
+      "level": 6,
+      "levelName": "Sound Like a Local",
+      "category": "Reactions",
+      "traditional": "係咪呀",
+      "simplified": "系咪呀",
+      "jyutping": "hai6 mai6 aa3",
+      "english": "Really? / Is it?",
+      "emoji": "🤨",
+      "literal": "is-not-is?",
+      "tip": "Spoken shortcut for 係唔係—locals sprinkle this into every chat!"
+    },
+    {
+      "id": "S6-004",
+      "level": 6,
+      "levelName": "Sound Like a Local",
+      "category": "Reactions",
+      "traditional": "真係㗎",
+      "simplified": "真系㗎",
+      "jyutping": "zan1 hai6 gaa3",
+      "english": "For real?!",
+      "emoji": "😲",
+      "literal": "truly is?!",
+      "tip": "Show genuine surprise with 㗎 (gaa3) at the end!"
+    },
+    {
+      "id": "S6-005",
+      "level": 6,
+      "levelName": "Sound Like a Local",
+      "category": "Reactions",
+      "traditional": "唔知喎",
+      "simplified": "唔知喎",
+      "jyutping": "m4 zi1 wo3",
+      "english": "I don't know!",
+      "emoji": "🤷",
+      "literal": "not know + 'wo3'",
+      "tip": "Adding 喎 (wo3) makes 'I don't know' sound light and conversational."
+    },
+    {
+      "id": "S6-006",
+      "level": 6,
+      "levelName": "Sound Like a Local",
+      "category": "Easygoing Phrases",
       "traditional": "冇所謂",
       "simplified": "冇所谓",
       "jyutping": "mou5 so2 wai6",
-      "english": "it doesn't matter"
+      "english": "Doesn't matter / Up to you",
+      "emoji": "😌",
+      "literal": "nothing to call it",
+      "tip": "Great when deciding where to eat!"
     },
     {
-      "id": "L5-034",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Useful Phrases",
-      "traditional": "講笑",
-      "simplified": "讲笑",
-      "jyutping": "gong2 siu3",
-      "english": "to joke"
+      "id": "S6-007",
+      "level": 6,
+      "levelName": "Sound Like a Local",
+      "category": "Easygoing Phrases",
+      "traditional": "差唔多",
+      "simplified": "差唔多",
+      "jyutping": "caa1 m4 do1",
+      "english": "Almost / About the same",
+      "emoji": "👌",
+      "literal": "differ not much",
+      "tip": "Handy for time ('almost ready!') or comparing two things."
     },
     {
-      "id": "L5-035",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Useful Phrases",
-      "traditional": "小心",
-      "simplified": "小心",
-      "jyutping": "siu2 sam1",
-      "english": "be careful"
+      "id": "S6-008",
+      "level": 6,
+      "levelName": "Sound Like a Local",
+      "category": "Easygoing Phrases",
+      "traditional": "慢慢嚟",
+      "simplified": "慢慢嚟",
+      "jyutping": "maan6 maan2 lai4",
+      "english": "Take your time!",
+      "emoji": "🐢",
+      "literal": "slowly come",
+      "tip": "Notice the playful rising tone on the second 慢 (maan2)!",
+      "chunks": [
+        {
+          "traditional": "慢慢",
+          "jyutping": "maan6 maan2",
+          "english": "slowly"
+        },
+        {
+          "traditional": "嚟",
+          "jyutping": "lai4",
+          "english": "come / do it"
+        }
+      ]
     },
     {
-      "id": "L5-036",
-      "level": 5,
-      "levelName": "Upper-Intermediate",
-      "category": "Useful Phrases",
+      "id": "S6-009",
+      "level": 6,
+      "levelName": "Sound Like a Local",
+      "category": "Easygoing Phrases",
+      "traditional": "講笑咋",
+      "simplified": "讲笑咋",
+      "jyutping": "gong2 siu3 zaa3",
+      "english": "Just kidding!",
+      "emoji": "😜",
+      "literal": "speak laugh only",
+      "tip": "咋 (zaa3) means 'only/just'—say this after teasing a friend!",
+      "chunks": [
+        {
+          "traditional": "講笑",
+          "jyutping": "gong2 siu3",
+          "english": "joking"
+        },
+        {
+          "traditional": "咋",
+          "jyutping": "zaa3",
+          "english": "just"
+        }
+      ]
+    },
+    {
+      "id": "S6-010",
+      "level": 6,
+      "levelName": "Sound Like a Local",
+      "category": "Easygoing Phrases",
       "traditional": "得閒飲茶",
       "simplified": "得闲饮茶",
       "jyutping": "dak1 haan4 jam2 caa4",
-      "english": "let's meet up sometime"
+      "english": "Let's catch up over dim sum sometime!",
+      "emoji": "🫖",
+      "literal": "when free, drink tea",
+      "tip": "The iconic warm Hong Kong farewell to friends and relatives.",
+      "chunks": [
+        {
+          "traditional": "得閒",
+          "jyutping": "dak1 haan4",
+          "english": "when free"
+        },
+        {
+          "traditional": "飲茶",
+          "jyutping": "jam2 caa4",
+          "english": "have dim sum"
+        }
+      ]
     },
     {
-      "id": "L6-001",
+      "id": "S6-011",
       "level": 6,
-      "levelName": "Advanced",
-      "category": "Idioms",
-      "traditional": "一石二鳥",
-      "simplified": "一石二鸟",
-      "jyutping": "jat1 sek6 ji6 niu5",
-      "english": "kill two birds with one stone"
+      "levelName": "Sound Like a Local",
+      "category": "Curiosity",
+      "traditional": "點解呀",
+      "simplified": "点解呀",
+      "jyutping": "dim2 gaai2 aa3",
+      "english": "Why?",
+      "emoji": "🤔",
+      "literal": "how to explain?",
+      "tip": "A kid's favourite question—and essential for every curious learner!"
     },
     {
-      "id": "L6-002",
+      "id": "S6-012",
       "level": 6,
-      "levelName": "Advanced",
-      "category": "Idioms",
-      "traditional": "半途而廢",
-      "simplified": "半途而废",
-      "jyutping": "bun3 tou4 ji4 fai3",
-      "english": "to give up halfway"
+      "levelName": "Sound Like a Local",
+      "category": "Hong Kong Slang",
+      "traditional": "正呀",
+      "simplified": "正呀",
+      "jyutping": "zeng3 aa3",
+      "english": "Awesome! / So good!",
+      "emoji": "🤩",
+      "literal": "proper / top-notch!",
+      "tip": "Use 正呀 for great food, fun games, or cool ideas!"
     },
     {
-      "id": "L6-003",
+      "id": "S6-013",
       "level": 6,
-      "levelName": "Advanced",
-      "category": "Idioms",
-      "traditional": "塞翁失馬",
-      "simplified": "塞翁失马",
-      "jyutping": "coi3 jung1 sat1 maa5",
-      "english": "a blessing in disguise"
+      "levelName": "Sound Like a Local",
+      "category": "Hong Kong Slang",
+      "traditional": "好犀利呀",
+      "simplified": "好犀利呀",
+      "jyutping": "hou2 sai1 lei6 aa3",
+      "english": "Amazing! / Impressive!",
+      "emoji": "🏆",
+      "literal": "very sharp/awesome!",
+      "tip": "Big praise for anyone—whether a kid built a Lego tower or a friend nailed a test!",
+      "chunks": [
+        {
+          "traditional": "好犀利",
+          "jyutping": "hou2 sai1 lei6",
+          "english": "so impressive"
+        },
+        {
+          "traditional": "呀",
+          "jyutping": "aa3",
+          "english": "!"
+        }
+      ]
     },
     {
-      "id": "L6-004",
+      "id": "S6-014",
       "level": 6,
-      "levelName": "Advanced",
-      "category": "Idioms",
-      "traditional": "一心一意",
-      "simplified": "一心一意",
-      "jyutping": "jat1 sam1 jat1 ji3",
-      "english": "wholeheartedly"
-    },
-    {
-      "id": "L6-005",
-      "level": 6,
-      "levelName": "Advanced",
-      "category": "Idioms",
-      "traditional": "千方百計",
-      "simplified": "千方百计",
-      "jyutping": "cin1 fong1 baak3 gai3",
-      "english": "by every possible means"
-    },
-    {
-      "id": "L6-006",
-      "level": 6,
-      "levelName": "Advanced",
-      "category": "Idioms",
-      "traditional": "自相矛盾",
-      "simplified": "自相矛盾",
-      "jyutping": "zi6 soeng1 maau4 teon5",
-      "english": "to contradict oneself"
-    },
-    {
-      "id": "L6-007",
-      "level": 6,
-      "levelName": "Advanced",
-      "category": "Idioms",
-      "traditional": "開門見山",
-      "simplified": "开门见山",
-      "jyutping": "hoi1 mun4 gin3 saan1",
-      "english": "to get straight to the point"
-    },
-    {
-      "id": "L6-008",
-      "level": 6,
-      "levelName": "Advanced",
-      "category": "Idioms",
-      "traditional": "井底之蛙",
-      "simplified": "井底之蛙",
-      "jyutping": "zeng2 dai2 zi1 waa1",
-      "english": "a person of limited outlook"
-    },
-    {
-      "id": "L6-009",
-      "level": 6,
-      "levelName": "Advanced",
-      "category": "Formal & Written",
-      "traditional": "實現",
-      "simplified": "实现",
-      "jyutping": "sat6 jin6",
-      "english": "to realise / to achieve"
-    },
-    {
-      "id": "L6-010",
-      "level": 6,
-      "levelName": "Advanced",
-      "category": "Formal & Written",
-      "traditional": "發展",
-      "simplified": "发展",
-      "jyutping": "faat3 zin2",
-      "english": "to develop"
-    },
-    {
-      "id": "L6-011",
-      "level": 6,
-      "levelName": "Advanced",
-      "category": "Formal & Written",
-      "traditional": "影響",
-      "simplified": "影响",
-      "jyutping": "jing2 hoeng2",
-      "english": "to influence / impact"
-    },
-    {
-      "id": "L6-012",
-      "level": 6,
-      "levelName": "Advanced",
-      "category": "Formal & Written",
-      "traditional": "提供",
-      "simplified": "提供",
-      "jyutping": "tai4 gung1",
-      "english": "to provide"
-    },
-    {
-      "id": "L6-013",
-      "level": 6,
-      "levelName": "Advanced",
-      "category": "Formal & Written",
-      "traditional": "建立",
-      "simplified": "建立",
-      "jyutping": "gin3 laap6",
-      "english": "to establish"
-    },
-    {
-      "id": "L6-014",
-      "level": 6,
-      "levelName": "Advanced",
-      "category": "Formal & Written",
-      "traditional": "維持",
-      "simplified": "维持",
-      "jyutping": "wai4 ci4",
-      "english": "to maintain"
-    },
-    {
-      "id": "L6-015",
-      "level": 6,
-      "levelName": "Advanced",
-      "category": "Formal & Written",
-      "traditional": "促進",
-      "simplified": "促进",
-      "jyutping": "cuk1 zeon3",
-      "english": "to promote / to further"
-    },
-    {
-      "id": "L6-016",
-      "level": 6,
-      "levelName": "Advanced",
-      "category": "Discourse Markers",
-      "traditional": "換句話說",
-      "simplified": "换句话说",
-      "jyutping": "wun6 geoi3 waa6 syut3",
-      "english": "in other words"
-    },
-    {
-      "id": "L6-017",
-      "level": 6,
-      "levelName": "Advanced",
-      "category": "Discourse Markers",
-      "traditional": "由此可見",
-      "simplified": "由此可见",
-      "jyutping": "jau4 ci2 ho2 gin3",
-      "english": "from this it can be seen"
-    },
-    {
-      "id": "L6-018",
-      "level": 6,
-      "levelName": "Advanced",
-      "category": "Discourse Markers",
-      "traditional": "值得注意",
-      "simplified": "值得注意",
-      "jyutping": "zik6 dak1 zyu3 ji3",
-      "english": "worth noting"
-    },
-    {
-      "id": "L6-019",
-      "level": 6,
-      "levelName": "Advanced",
-      "category": "Discourse Markers",
-      "traditional": "無論如何",
-      "simplified": "无论如何",
-      "jyutping": "mou4 leon6 jyu4 ho4",
-      "english": "in any case"
-    },
-    {
-      "id": "L6-020",
-      "level": 6,
-      "levelName": "Advanced",
-      "category": "Discourse Markers",
-      "traditional": "首先",
-      "simplified": "首先",
-      "jyutping": "sau2 sin1",
-      "english": "first of all"
-    },
-    {
-      "id": "L6-021",
-      "level": 6,
-      "levelName": "Advanced",
-      "category": "Discourse Markers",
-      "traditional": "總之",
-      "simplified": "总之",
-      "jyutping": "zung2 zi1",
-      "english": "in short"
-    },
-    {
-      "id": "L6-022",
-      "level": 6,
-      "levelName": "Advanced",
-      "category": "Discourse Markers",
-      "traditional": "相反",
-      "simplified": "相反",
-      "jyutping": "soeng1 faan2",
-      "english": "on the contrary"
-    },
-    {
-      "id": "L6-023",
-      "level": 6,
-      "levelName": "Advanced",
-      "category": "Advanced Slang",
+      "levelName": "Sound Like a Local",
+      "category": "Hong Kong Slang",
       "traditional": "論盡",
       "simplified": "论尽",
       "jyutping": "leon6 zeon6",
-      "english": "clumsy"
+      "english": "Clumsy / all thumbs",
+      "emoji": "🙈",
+      "tip": "Affectionate Cantonese word when someone drops their chopsticks or trips!"
     },
     {
-      "id": "L6-024",
+      "id": "S6-015",
       "level": 6,
-      "levelName": "Advanced",
-      "category": "Advanced Slang",
-      "traditional": "大鑊",
-      "simplified": "大镬",
-      "jyutping": "daai6 wok6",
-      "english": "big trouble"
+      "levelName": "Sound Like a Local",
+      "category": "Hong Kong Slang",
+      "traditional": "大鑊啦",
+      "simplified": "大镬啦",
+      "jyutping": "daai6 wok6 laa3",
+      "english": "Uh-oh, big trouble!",
+      "emoji": "😱",
+      "literal": "big wok!",
+      "tip": "Like saying 'we're in hot water now!'—fun and dramatic."
     },
     {
-      "id": "L6-025",
+      "id": "S6-016",
       "level": 6,
-      "levelName": "Advanced",
-      "category": "Advanced Slang",
-      "traditional": "執生",
-      "simplified": "执生",
-      "jyutping": "zap1 saang1",
-      "english": "to improvise / play it by ear"
-    },
-    {
-      "id": "L6-026",
-      "level": 6,
-      "levelName": "Advanced",
-      "category": "Advanced Slang",
-      "traditional": "心思思",
-      "simplified": "心思思",
-      "jyutping": "sam1 si1 si1",
-      "english": "restlessly eager"
-    },
-    {
-      "id": "L6-027",
-      "level": 6,
-      "levelName": "Advanced",
-      "category": "Advanced Slang",
+      "levelName": "Sound Like a Local",
+      "category": "Hong Kong Slang",
       "traditional": "無厘頭",
       "simplified": "无厘头",
       "jyutping": "mou4 lei4 tau4",
-      "english": "nonsensical / absurd"
-    },
-    {
-      "id": "L6-028",
-      "level": 6,
-      "levelName": "Advanced",
-      "category": "Advanced Slang",
-      "traditional": "爆冷",
-      "simplified": "爆冷",
-      "jyutping": "baau3 laang5",
-      "english": "an upset / surprise result"
+      "english": "Silly / delightfully absurd",
+      "emoji": "🤪",
+      "literal": "no rhyme or reason",
+      "tip": "Made famous worldwide by Hong Kong comedy movies!"
     }
   ]
 }
