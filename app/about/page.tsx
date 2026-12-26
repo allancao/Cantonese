@@ -60,15 +60,42 @@ export default function AboutPage() {
 
         <section className="rounded-2xl border-2 border-stone-200/80 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <h2 className="mb-1.5 font-extrabold text-stone-900 dark:text-stone-100">
-            Native-style audio &amp; speaking practice
+            International proficiency standards &amp; chronological gates
           </h2>
           <p>
-            Every phrase, dialogue, and tone example uses pre-rendered neural Hong Kong
-            Cantonese voices (with a pitch-preserving 75% slower button so tones stay true
-            when slowed down). Speaking exercises use your browser&apos;s Cantonese speech
-            recogniser (Safari on iOS, Chrome/Edge on desktop &amp; Android) and check
-            pronunciation syllable by syllable—with a guilt-free skip button whenever
-            you&apos;re somewhere quiet.
+            JyutPlay aligns its 6 conversational scenes to recognized spoken Cantonese benchmarks:
+            <strong> CEFR (Pre-A1 → B1)</strong>, <strong>ACTFL (Novice Low → Novice High)</strong>,
+            and <strong>CUHK Spoken Cantonese Foundation–Intermediate</strong> milestones.
+          </p>
+          <ul className="mt-2.5 list-disc space-y-1 pl-5 text-xs text-stone-600 dark:text-stone-300">
+            <li>
+              <strong>Chronological Phrase Stages:</strong> Each scene unlocks in 4-phrase stages
+              (Stages 1–4). Reach Leitner Box 2 on all 4 phrases in a stage to unlock the next 4.
+            </li>
+            <li>
+              <strong>Scene Unlock Gates:</strong> Complete a round (earning your Passport Stamp)
+              and learn at least 12/16 phrases in Scene N to unlock Scene N+1.
+            </li>
+            <li>
+              <strong>Built-in Repetition:</strong> Choose <strong>1× Standard</strong>,{" "}
+              <strong>2× Extra Reps</strong>, or <strong>3× Deep Drill</strong>, replay any stage,
+              or use <strong>Extra Repetition</strong> to drill weak phrases until you hit 75%+
+              mastery and accomplish each CEFR/ACTFL benchmark.
+            </li>
+          </ul>
+        </section>
+
+        <section className="rounded-2xl border-2 border-stone-200/80 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <h2 className="mb-1.5 font-extrabold text-stone-900 dark:text-stone-100">
+            Native-style audio (100% · 75% · 50%) &amp; speaking practice
+          </h2>
+          <p>
+            Every phrase, dialogue, and tone example uses pre-rendered neural Hong Kong Cantonese
+            voices. Tap the speed button to cycle cleanly between <strong>100%</strong>,{" "}
+            <strong>75%</strong>, and <strong>50%</strong> playback—with pitch preservation enabled
+            so Cantonese tone contours stay true even at half speed. Speaking exercises use your
+            browser&apos;s Cantonese speech recogniser (Safari on iOS, Chrome/Edge on desktop &amp;
+            Android) and check pronunciation syllable by syllable.
           </p>
         </section>
 

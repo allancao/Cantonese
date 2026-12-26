@@ -1,8 +1,10 @@
+import type { RepetitionLevel } from "./display";
+import { activeStageNumber, getSceneStages, weakWordsForScene } from "./progression";
 import { parseJyutping } from "./tone";
 import type { MiniDialogue, ProgressState, Tone, VocabWord } from "./types";
 import { dialoguesForLevel, pickDistractors, wordsForLevel } from "./vocab";
 
-export type SessionTrack = "play" | "tones" | "dictation";
+export type SessionTrack = "play" | "repeat" | "tones" | "dictation";
 
 export type ExerciseStep =
   | {
@@ -87,24 +89,75 @@ function makeToneQuizStep(word: VocabWord, stepId: string): ExerciseStep | null 
   };
 }
 
+export interface RoundBuildOptions {
+  track?: SessionTrack;
+  stageNumber?: number | null;
+  reps?: RepetitionLevel;
+  /** Optional explicit word IDs (e.g. "Repeat Missed Phrases" from Round Complete). */
+  focusWordIds?: string[];
+}
+
 /**
- * Builds a playful, scaffolded conversational round tailored for English-speaking
- * beginners (adult-prioritized with tones, cultural notes, and real dialogue).
- *
- * - Introduces up to 2 unseen phrases first so beginners never hit a cold wall.
- * - Mixes listening, meaning recall, matching pairs, phrase tile-building,
- *   a real Hong Kong mini-dialogue, Tone Detective ear training, and speaking.
+ * Builds a chronologically gated conversational round with configurable repetition intensity:
+ * - Respects chronological phrase stages (Stages 1..4 of 4 phrases each).
+ * - `reps = 1` (Standard), `2` (Extra Reps), `3` (Deep Drill) adds spaced in-round repetitions.
+ * - `track = "repeat"` drills weak/due/missed phrases across unlocked stages.
  */
 export function buildPlayRound(
   level: number,
   progress: ProgressState,
-  track: SessionTrack = "play"
+  options: RoundBuildOptions = {}
 ): ExerciseStep[] {
+  const track = options.track ?? "play";
+  const reps = options.reps ?? 1;
   const levelWords = wordsForLevel(level);
   if (levelWords.length === 0) return [];
 
+  const stages = getSceneStages(level, progress);
+  const unlockedStages = stages.filter((s) => s.unlocked);
+  const unlockedWords =
+    unlockedStages.length > 0 ? unlockedStages.flatMap((s) => s.words) : levelWords.slice(0, 4);
+
+  // Resolve target chronological stage (explicit unlocked stage or next active stage)
+  const targetStageNum =
+    options.stageNumber && unlockedStages.some((s) => s.stageNumber === options.stageNumber)
+      ? options.stageNumber
+      : activeStageNumber(level, progress);
+  const targetStage =
+    unlockedStages.find((s) => s.stageNumber === targetStageNum) ?? unlockedStages[0];
+  const stageWords = targetStage ? targetStage.words : unlockedWords.slice(0, 4);
+
+  // Explicit missed-words repetition round
+  if (options.focusWordIds && options.focusWordIds.length > 0) {
+    const targeted = options.focusWordIds
+      .map((id) => levelWords.find((w) => w.id === id))
+      .filter((w): w is VocabWord => Boolean(w));
+    if (targeted.length > 0) {
+      const steps: ExerciseStep[] = [];
+      targeted.forEach((word, idx) => {
+        steps.push({
+          id: `rep-listen-${word.id}-${idx}`,
+          kind: "listen-pick",
+          word,
+          options: shuffle([word, ...pickDistractors(word, 3)]),
+        });
+        steps.push({
+          id: `rep-pick-${word.id}-${idx}`,
+          kind: "pick-cantonese",
+          word,
+          options: shuffle([word, ...pickDistractors(word, 3)]),
+        });
+      });
+      const firstTone = makeToneQuizStep(targeted[0], `rep-tone-${targeted[0].id}`);
+      if (firstTone) steps.push(firstTone);
+      return steps;
+    }
+  }
+
+  // Dedicated Tone Detective track (scoped to unlocked chronological phrases)
   if (track === "tones") {
-    const pool = shuffle(levelWords).slice(0, 6);
+    const count = reps === 3 ? 10 : reps === 2 ? 8 : 6;
+    const pool = [...shuffle(unlockedWords), ...shuffle(unlockedWords)].slice(0, count);
     const steps: ExerciseStep[] = [];
     pool.forEach((word, idx) => {
       const step = makeToneQuizStep(word, `tone-${word.id}-${idx}`);
@@ -113,72 +166,117 @@ export function buildPlayRound(
     return steps;
   }
 
+  // Dedicated Dictation track (scoped to unlocked chronological phrases)
   if (track === "dictation") {
-    const unseen = levelWords.filter((w) => !progress.words[w.id]);
-    const seen = levelWords.filter((w) => Boolean(progress.words[w.id]));
-    const selected = [...seen.slice(0, 4), ...unseen].slice(0, 8);
-    return selected.map((word, idx) => ({
+    const count = reps === 3 ? 10 : reps === 2 ? 8 : 6;
+    const pool = [...unlockedWords, ...shuffle(unlockedWords)].slice(0, count);
+    return pool.map((word, idx) => ({
       id: `dict-${word.id}-${idx}`,
       kind: "dictation",
       word,
     }));
   }
 
-  // Prioritize due words, then unseen words in natural order, then least-recently-seen
-  const now = Date.now();
-  const due = levelWords.filter((w) => {
-    const p = progress.words[w.id];
-    return p && new Date(p.dueAt).getTime() <= now;
-  });
-  const unseen = levelWords.filter((w) => !progress.words[w.id]);
-  const seenNotDue = levelWords.filter((w) => {
-    const p = progress.words[w.id];
-    return p && new Date(p.dueAt).getTime() > now;
-  });
+  // Dedicated Weak/Due Repetition track
+  if (track === "repeat") {
+    const weak = weakWordsForScene(level, progress);
+    const pool = (weak.length >= 3 ? weak : unlockedWords).slice(0, 4);
+    const steps: ExerciseStep[] = [];
+    pool.forEach((word, idx) => {
+      steps.push({
+        id: `repeat-listen-${word.id}-${idx}`,
+        kind: "listen-pick",
+        word,
+        options: shuffle([word, ...pickDistractors(word, 3)]),
+      });
+    });
+    if (pool.length >= 3) {
+      steps.push({
+        id: `repeat-match-L${level}`,
+        kind: "match-pairs",
+        words: pool,
+        leftOrder: shuffle(pool),
+        rightOrder: shuffle(pool),
+      });
+    }
+    pool.slice(0, reps >= 2 ? pool.length : 2).forEach((word, idx) => {
+      steps.push({
+        id: `repeat-pick-${word.id}-${idx}`,
+        kind: "pick-cantonese",
+        word,
+        options: shuffle([word, ...pickDistractors(word, 3)]),
+      });
+    });
+    const toneStep = makeToneQuizStep(pool[0], `repeat-tone-${pool[0].id}`);
+    if (toneStep) steps.push(toneStep);
+    if (reps >= 2) {
+      const toneStep2 = makeToneQuizStep(pool[1] ?? pool[0], `repeat-tone2-${pool[1]?.id ?? pool[0].id}`);
+      if (toneStep2) steps.push(toneStep2);
+    }
+    steps.push({ id: `repeat-speak-${pool[0].id}`, kind: "speak", word: pool[0] });
+    return steps;
+  }
 
-  const focusWords = [...shuffle(due), ...unseen, ...shuffle(seenNotDue)].slice(0, 6);
+  // Standard Conversational Round anchored on the active chronological 4-phrase Stage
   const steps: ExerciseStep[] = [];
 
-  // 1. Teach up to 2 new phrases first so beginners actually learn before being quizzed!
-  const freshToIntro = focusWords.filter((w) => !progress.words[w.id]).slice(0, 2);
-  freshToIntro.forEach((word, idx) => {
+  // 1. Teach up to 2 unseen phrases in this chronological stage first
+  const unseenInStage = stageWords.filter((w) => !progress.words[w.id]).slice(0, 2);
+  unseenInStage.forEach((word, idx) => {
     steps.push({ id: `intro-${word.id}-${idx}`, kind: "intro", word });
   });
 
-  // 2. Listen & Pick (hear Cantonese -> pick English + emoji, 4 choices)
-  const listenTarget = focusWords[0];
+  // 2. Listen & Pick on phrase #1 of the stage
+  const listenWord = stageWords[0];
   steps.push({
-    id: `listen-${listenTarget.id}`,
+    id: `listen-${listenWord.id}`,
     kind: "listen-pick",
-    word: listenTarget,
-    options: shuffle([listenTarget, ...pickDistractors(listenTarget, 3)]),
+    word: listenWord,
+    options: shuffle([listenWord, ...pickDistractors(listenWord, 3)]),
   });
 
-  // 3. Meaning -> Cantonese (English prompt -> pick Cantonese card, 4 choices)
-  const pickTarget = focusWords[1] ?? focusWords[0];
+  // 3. Meaning -> Cantonese on phrase #2 of the stage
+  const pickWord = stageWords[1] ?? stageWords[0];
   steps.push({
-    id: `pick-canto-${pickTarget.id}`,
+    id: `pick-canto-${pickWord.id}`,
     kind: "pick-cantonese",
-    word: pickTarget,
-    options: shuffle([pickTarget, ...pickDistractors(pickTarget, 3)]),
+    word: pickWord,
+    options: shuffle([pickWord, ...pickDistractors(pickWord, 3)]),
   });
 
-  // 4. Match Pairs (tactile 4-pair board — pre-shuffled so first frame never flickers)
-  const matchWords = focusWords.slice(0, Math.min(4, focusWords.length));
-  if (matchWords.length >= 3) {
+  // 4. Match Pairs covering ALL 4 phrases of this chronological stage (promotes all 4 when cleared!)
+  if (stageWords.length >= 3) {
     steps.push({
-      id: `match-L${level}`,
+      id: `match-L${level}-S${targetStageNum}`,
       kind: "match-pairs",
-      words: matchWords,
-      leftOrder: shuffle(matchWords),
-      rightOrder: shuffle(matchWords),
+      words: stageWords,
+      leftOrder: shuffle(stageWords),
+      rightOrder: shuffle(stageWords),
     });
   }
 
-  // 5. Phrase Tile Builder (assemble a real multi-chunk conversational phrase!)
+  // Extra Repetition Pass (2x and 3x): reinforce phrases #3 and #4 right after matching!
+  if (reps >= 2) {
+    const w3 = stageWords[2] ?? stageWords[0];
+    const w4 = stageWords[3] ?? stageWords[1] ?? stageWords[0];
+    steps.push({
+      id: `rep2-listen-${w3.id}`,
+      kind: "listen-pick",
+      word: w3,
+      options: shuffle([w3, ...pickDistractors(w3, 3)]),
+    });
+    steps.push({
+      id: `rep2-pick-${w4.id}`,
+      kind: "pick-cantonese",
+      word: w4,
+      options: shuffle([w4, ...pickDistractors(w4, 3)]),
+    });
+  }
+
+  // 5. Phrase Tile Builder (from stage or already-unlocked phrases in this scene)
   const chunkable =
-    focusWords.find((w) => w.chunks && w.chunks.length >= 2) ??
-    levelWords.find((w) => w.chunks && w.chunks.length >= 2);
+    stageWords.find((w) => w.chunks && w.chunks.length >= 2) ??
+    unlockedWords.find((w) => w.chunks && w.chunks.length >= 2);
   if (chunkable && chunkable.chunks) {
     steps.push({
       id: `tiles-${chunkable.id}`,
@@ -193,10 +291,11 @@ export function buildPlayRound(
     });
   }
 
-  // 6. Real-Life Mini-Dialogue!
+  // 6. Real-Life Mini-Dialogue for this scene (chronologically matched to stage!)
   const sceneDialogues = dialoguesForLevel(level);
   if (sceneDialogues.length > 0) {
-    const dlg = sceneDialogues[Math.floor(Math.random() * sceneDialogues.length)];
+    const dlgIdx = Math.min(sceneDialogues.length - 1, Math.max(0, targetStageNum - 1));
+    const dlg = sceneDialogues[dlgIdx];
     steps.push({
       id: `dlg-${dlg.id}`,
       kind: "dialogue-reply",
@@ -205,12 +304,23 @@ export function buildPlayRound(
   }
 
   // 7. Tone Detective ear-training check
-  const toneTarget = focusWords[2] ?? focusWords[0];
+  const toneTarget = stageWords[2] ?? stageWords[0];
   const toneStep = makeToneQuizStep(toneTarget, `tone-${toneTarget.id}`);
   if (toneStep) steps.push(toneStep);
 
-  // 8. Final playful "Say It Out Loud!" pronunciation card (skippable cleanly if no mic)
-  const speakTarget = focusWords[3] ?? focusWords[0];
+  // Deep Drill Pass (3x): extra Tone Detective + Jyutping recall dictation check
+  if (reps >= 3) {
+    const extraTone = makeToneQuizStep(stageWords[0], `rep3-tone-${stageWords[0].id}`);
+    if (extraTone) steps.push(extraTone);
+    steps.push({
+      id: `rep3-dict-${stageWords[1]?.id ?? stageWords[0].id}`,
+      kind: "dictation",
+      word: stageWords[1] ?? stageWords[0],
+    });
+  }
+
+  // 8. Final Say It Out Loud pronunciation check
+  const speakTarget = stageWords[3] ?? stageWords[0];
   steps.push({
     id: `speak-${speakTarget.id}`,
     kind: "speak",

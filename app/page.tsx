@@ -9,14 +9,14 @@ import { PROGRESS_EVENT } from "./components/SyncInit";
 import { ToneLegend } from "./components/ToneLegend";
 import { AUTH_EVENT } from "./lib/auth";
 import {
-  emptyProgress,
-  loadProgress,
-  masteryForLevel,
-  newWordsCount,
-  reviewDueCount,
-} from "./lib/srs";
+  activeStageNumber,
+  getSceneGateStatus,
+  getSceneStandard,
+  STANDARD_TIERS,
+} from "./lib/progression";
+import { emptyProgress, loadProgress, reviewDueCount } from "./lib/srs";
 import type { ProgressState } from "./lib/types";
-import { LEVELS, wordsForLevel } from "./lib/vocab";
+import { LEVELS, levelMeta, wordsForLevel } from "./lib/vocab";
 
 const EMPTY: ProgressState = emptyProgress();
 
@@ -48,8 +48,8 @@ export default function HomePage() {
           </span>
         </div>
         <p className="mt-1.5 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
-          Learn real conversational Hong Kong Cantonese from English—playful exercises,
-          colour-coded tones, everyday mini-dialogues, and voice practice.
+          Learn real conversational Hong Kong Cantonese step by step—mapped to CEFR &amp; ACTFL
+          proficiency levels with gated stages, extra repetition drills, and pitch-true slow audio.
         </p>
       </header>
 
@@ -59,25 +59,60 @@ export default function HomePage() {
         <SoundGuide />
       </div>
 
-      <div className="mb-3">
-        <h2 className="text-sm font-extrabold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-          Conversational Scenes
-        </h2>
-      </div>
+      <div className="space-y-7">
+        {STANDARD_TIERS.map((tier) => {
+          const tierScenes = tier.levels
+            .map((lvl) => levelMeta(lvl))
+            .filter((m): m is NonNullable<typeof m> => Boolean(m));
+          const tierAccomplished = tierScenes.every(
+            (m) => getSceneGateStatus(m.level, progress).accomplished
+          );
 
-      <div className="space-y-3.5">
-        {LEVELS.map((meta) => {
-          const words = wordsForLevel(meta.level);
           return (
-            <LevelCard
-              key={meta.level}
-              meta={meta}
-              mastery={masteryForLevel(words, progress)}
-              reviewDue={reviewDueCount(words, progress)}
-              freshCount={newWordsCount(words, progress)}
-              stars={progress.stats.sceneStars[meta.level] ?? 0}
-              stamped={progress.stats.stamps.includes(meta.level)}
-            />
+            <section key={tier.id} aria-label={tier.name}>
+              <div className="mb-3 rounded-2xl border border-stone-200/80 bg-white/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-900/60">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-sm font-black text-stone-900 dark:text-stone-100">
+                    {tier.name}
+                  </h2>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-900 dark:bg-amber-950/70 dark:text-amber-200">
+                      {tier.cefrRange}
+                    </span>
+                    <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-bold text-stone-600 dark:bg-slate-800 dark:text-stone-300">
+                      {tier.actflRange}
+                    </span>
+                    {tierAccomplished ? (
+                      <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+                        ✓ Tier Accomplished
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+                <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
+                  {tier.hkBenchmark} · {tier.summary}
+                </p>
+              </div>
+
+              <div className="space-y-3.5">
+                {tierScenes.map((meta) => {
+                  const words = wordsForLevel(meta.level);
+                  const gate = getSceneGateStatus(meta.level, progress);
+                  const standard = getSceneStandard(meta.level);
+                  return (
+                    <LevelCard
+                      key={meta.level}
+                      meta={meta}
+                      standard={standard}
+                      gate={gate}
+                      activeStage={activeStageNumber(meta.level, progress)}
+                      reviewDue={reviewDueCount(words, progress)}
+                      stars={progress.stats.sceneStars[meta.level] ?? 0}
+                    />
+                  );
+                })}
+              </div>
+            </section>
           );
         })}
       </div>

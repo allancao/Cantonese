@@ -4,13 +4,20 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { JyutpingSyllable } from "../../../components/JyutpingSyllable";
+import { SpeedCycleButton, usePlaybackSpeed } from "../../../components/SpeedCycleButton";
 import { PROGRESS_EVENT } from "../../../components/SyncInit";
 import { ToneContourGlyph } from "../../../components/ToneContourGlyph";
 import { ToneLegend } from "../../../components/ToneLegend";
 import { playAudioById } from "../../../lib/audio";
-import { loadSpeed, saveSpeed, SPEED_EVENT, type PlaybackSpeed } from "../../../lib/display";
+import { loadRepetitionLevel, type PlaybackSpeed, type RepetitionLevel } from "../../../lib/display";
 import { buildPlayRound, type ExerciseStep, type SessionTrack } from "../../../lib/exercises";
 import { gradeAnswer, gradePronunciation, type MatchResult } from "../../../lib/matching";
+import {
+  activeStageNumber,
+  getSceneGateStatus,
+  getSceneStages,
+  getSceneStandard,
+} from "../../../lib/progression";
 import {
   isRecognitionSupported,
   recognitionMessage,
@@ -69,27 +76,43 @@ interface CompletionSummary {
   bonusXp: number;
   totalRoundXp: number;
   streakDays: number;
+  unlockedStageNumber: number | null;
+  unlockedNextScene: boolean;
+  missedWordIds: string[];
 }
 
 function parseTrack(raw: string | null): SessionTrack {
-  if (raw === "tones" || raw === "dictation") return raw;
+  if (raw === "tones" || raw === "dictation" || raw === "repeat") return raw;
   return "play";
+}
+
+function parseReps(raw: string | null): RepetitionLevel | null {
+  if (raw === "1") return 1;
+  if (raw === "2") return 2;
+  if (raw === "3") return 3;
+  return null;
 }
 
 export function DictationSession({ level }: { level: number }) {
   const searchParams = useSearchParams();
   const track = parseTrack(searchParams.get("track"));
+  const stageParam = searchParams.get("stage");
+  const parsedStage = stageParam ? Number(stageParam) : null;
+  const repsParam = parseReps(searchParams.get("reps"));
 
   const [steps, setSteps] = useState<ExerciseStep[] | null>(null);
+  const [lockedReason, setLockedReason] = useState<string | null>(null);
+  const [currentStageNum, setCurrentStageNum] = useState<number>(1);
   const [index, setIndex] = useState(0);
   const [feedback, setFeedback] = useState<StepFeedback | null>(null);
   const [combo, setCombo] = useState(0);
   const [sessionXp, setSessionXp] = useState(0);
   const [tally, setTally] = useState({ correct: 0, partial: 0, incorrect: 0 });
+  const [missedWordIds, setMissedWordIds] = useState<string[]>([]);
   const [completion, setCompletion] = useState<CompletionSummary | null>(null);
 
   const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState<PlaybackSpeed>(1);
+  const [speed] = usePlaybackSpeed();
   const [textOnly, setTextOnly] = useState(false);
 
   // Interactive step-local states
@@ -118,37 +141,66 @@ export function DictationSession({ level }: { level: number }) {
   const micRef = useRef<RecognitionHandle | null>(null);
   const lastAutoplayedIdRef = useRef<string | null>(null);
   const speedRef = useRef<PlaybackSpeed>(1);
+  const preRoundUnlockedStagesRef = useRef<number>(1);
+  const preRoundNextSceneUnlockedRef = useRef<boolean>(false);
 
   useEffect(() => {
     speedRef.current = speed;
   }, [speed]);
 
-  const startNewRound = useCallback(() => {
-    const progress = loadProgress();
-    const nextSteps = buildPlayRound(level, progress, track);
-    setSteps(nextSteps);
-    setIndex(0);
-    setFeedback(null);
-    setCombo(0);
-    setSessionXp(0);
-    setTally({ correct: 0, partial: 0, incorrect: 0 });
-    setCompletion(null);
-    setSelectedOptionId(null);
-    setShowDialogueHint(false);
-    setPickedTileIds([]);
-    setAnswer("");
-    setMicError(null);
-    setMicErrorCode(null);
-    lastAutoplayedIdRef.current = null;
-  }, [level, track]);
+  const startNewRound = useCallback(
+    (override?: { stageNumber?: number; reps?: RepetitionLevel; focusWordIds?: string[] }) => {
+      const progress = loadProgress();
+      const gate = getSceneGateStatus(level, progress);
+      if (!gate.unlocked) {
+        setLockedReason(gate.blockedReason ?? `Complete Scene ${level - 1} to unlock this scene.`);
+        setSteps([]);
+        return;
+      }
+      setLockedReason(null);
+
+      const stages = getSceneStages(level, progress);
+      preRoundUnlockedStagesRef.current = stages.filter((s) => s.unlocked).length;
+      preRoundNextSceneUnlockedRef.current =
+        level < 6 ? getSceneGateStatus(level + 1, progress).unlocked : false;
+
+      const stageToRun =
+        override?.stageNumber ??
+        (parsedStage && !Number.isNaN(parsedStage)
+          ? parsedStage
+          : activeStageNumber(level, progress));
+      const repsToRun = override?.reps ?? repsParam ?? loadRepetitionLevel();
+
+      setCurrentStageNum(stageToRun);
+      const nextSteps = buildPlayRound(level, progress, {
+        track,
+        stageNumber: stageToRun,
+        reps: repsToRun,
+        focusWordIds: override?.focusWordIds,
+      });
+
+      setSteps(nextSteps);
+      setIndex(0);
+      setFeedback(null);
+      setCombo(0);
+      setSessionXp(0);
+      setTally({ correct: 0, partial: 0, incorrect: 0 });
+      setMissedWordIds([]);
+      setCompletion(null);
+      setSelectedOptionId(null);
+      setShowDialogueHint(false);
+      setPickedTileIds([]);
+      setAnswer("");
+      setMicError(null);
+      setMicErrorCode(null);
+      lastAutoplayedIdRef.current = null;
+    },
+    [level, parsedStage, repsParam, track]
+  );
 
   useEffect(() => {
     startNewRound();
     setCanSpeak(isRecognitionSupported());
-    const refreshSpeed = () => setSpeed(loadSpeed());
-    refreshSpeed();
-    window.addEventListener(SPEED_EVENT, refreshSpeed);
-    return () => window.removeEventListener(SPEED_EVENT, refreshSpeed);
   }, [startNewRound]);
 
   // Release microphone on unmount
@@ -167,17 +219,19 @@ export function DictationSession({ level }: { level: number }) {
     }
   }, [step]);
 
-  const playClip = useCallback(async (clipId: string, fallbackText: string, overrideRate?: PlaybackSpeed) => {
-    setPlaying(true);
-    await playAudioById(clipId, fallbackText, {
-      onUnrecoverable: () => setTextOnly(true),
-      rate: overrideRate ?? speedRef.current,
-    });
-    setPlaying(false);
-  }, []);
+  const playClip = useCallback(
+    async (clipId: string, fallbackText: string, overrideRate?: PlaybackSpeed) => {
+      setPlaying(true);
+      await playAudioById(clipId, fallbackText, {
+        onUnrecoverable: () => setTextOnly(true),
+        rate: overrideRate ?? speedRef.current,
+      });
+      setPlaying(false);
+    },
+    []
+  );
 
   // Autoplay ONLY when transitioning to a new step (index > 0).
-  // Deliberately does NOT re-run when toggling speed or mode!
   useEffect(() => {
     if (!step) return;
     if (step.kind === "dictation") {
@@ -221,6 +275,11 @@ export function DictationSession({ level }: { level: number }) {
         setTally((c) => ({ ...c, [verdict]: c[verdict] + 1 }));
         setCombo((c) => (verdict === "correct" ? c + 1 : 0));
         setSessionXp((x) => x + xpGained);
+
+        if (verdict !== "correct" && options?.word) {
+          const missedId = options.word.id;
+          setMissedWordIds((prev) => (prev.includes(missedId) ? prev : [...prev, missedId]));
+        }
 
         const current = loadProgress();
         const next = options?.word
@@ -272,18 +331,29 @@ export function DictationSession({ level }: { level: number }) {
       pushStats(result.state.stats);
       window.dispatchEvent(new Event(PROGRESS_EVENT));
       playFanfareSfx();
+
+      // Check newly unlocked chronological stages & scenes!
+      const postUnlockedStages = getSceneStages(level, result.state).filter((s) => s.unlocked).length;
+      const unlockedStageNumber =
+        postUnlockedStages > preRoundUnlockedStagesRef.current ? postUnlockedStages : null;
+      const postNextSceneUnlocked =
+        level < 6 ? getSceneGateStatus(level + 1, result.state).unlocked : false;
+      const unlockedNextScene = !preRoundNextSceneUnlockedRef.current && postNextSceneUnlocked;
+
       setCompletion({
         stars: result.stars,
         newlyStamped: result.newlyStamped,
         bonusXp: result.bonusXp,
         totalRoundXp: sessionXp + result.bonusXp,
         streakDays: result.state.stats.streakDays,
+        unlockedStageNumber,
+        unlockedNextScene,
+        missedWordIds,
       });
     }
     setIndex(nextIdx);
-  }, [index, level, sessionXp, steps, tally]);
+  }, [index, level, missedWordIds, sessionXp, steps, tally]);
 
-  // Match pairs pair-check helper
   function attemptMatch(leftId: string, rightId: string, matchWords: VocabWord[]) {
     if (leftId === rightId) {
       playCorrectSfx();
@@ -293,11 +363,11 @@ export function DictationSession({ level }: { level: number }) {
       setSelectedRightId(null);
       setMatchWrongPair(null);
 
-      // Record SRS progress on the matched word
       const cur = loadProgress();
       const next = recordVerdict(cur, leftId, "correct");
       saveProgress(next);
       pushProgress(leftId, next.words[leftId]);
+      pushStats(next.stats);
 
       if (nextMatched.length === matchWords.length) {
         const verdict: Verdict = matchMistakes <= 1 ? "correct" : "partial";
@@ -363,11 +433,34 @@ export function DictationSession({ level }: { level: number }) {
   }
 
   if (!steps) {
-    return <p className="py-12 text-center text-sm text-stone-500">Setting up your game…</p>;
+    return <p className="py-12 text-center text-sm text-stone-500">Setting up your round…</p>;
   }
 
   const meta = levelMeta(level);
+  const standard = getSceneStandard(level);
   const nextSceneMeta = levelMeta(level + 1);
+  const nextSceneStandard = nextSceneMeta ? getSceneStandard(nextSceneMeta.level) : null;
+
+  if (lockedReason) {
+    return (
+      <div
+        data-testid="scene-locked-gate"
+        className="rounded-3xl border-2 border-dashed border-amber-300 bg-white p-6 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900"
+      >
+        <p className="text-4xl">🔒</p>
+        <h1 className="mt-2 text-xl font-black">
+          Scene {level} ({standard.cefr}) is Locked
+        </h1>
+        <p className="mt-2 text-sm text-stone-600 dark:text-stone-300">{lockedReason}</p>
+        <Link
+          href={`/levels/${Math.max(1, level - 1)}`}
+          className="mt-5 inline-flex min-h-[48px] items-center justify-center rounded-2xl border-b-4 border-rose-700 bg-rose-600 px-5 py-2.5 text-sm font-extrabold text-white"
+        >
+          Go to Scene {Math.max(1, level - 1)} →
+        </Link>
+      </div>
+    );
+  }
 
   // =========================================================================
   // Completion Celebration Screen
@@ -379,13 +472,21 @@ export function DictationSession({ level }: { level: number }) {
       bonusXp: 20,
       totalRoundXp: sessionXp,
       streakDays: 1,
+      unlockedStageNumber: null,
+      unlockedNextScene: false,
+      missedWordIds: [],
     };
+    const nextUnlockedStage = summary.unlockedStageNumber;
+
     return (
       <div
         data-testid="session-complete"
         className="animate-pop rounded-3xl border-2 border-amber-300 bg-gradient-to-b from-amber-50 via-white to-rose-50/60 p-6 text-center shadow-md dark:border-slate-700 dark:from-slate-900 dark:via-slate-900 dark:to-slate-900"
       >
-        <div className="mb-2 flex justify-center gap-2 text-4xl" aria-label={`${summary.stars} out of 3 stars`}>
+        <div
+          className="mb-2 flex justify-center gap-2 text-4xl"
+          aria-label={`${summary.stars} out of 3 stars`}
+        >
           {[1, 2, 3].map((n) => (
             <span
               key={n}
@@ -404,13 +505,12 @@ export function DictationSession({ level }: { level: number }) {
           Round Complete! 🎉
         </h1>
         <p className="mt-1 text-sm font-bold text-rose-600 dark:text-rose-400">
-          <span className="font-han">好犀利呀！</span>{" "}
-          <span className="font-medium text-stone-500 dark:text-stone-400">
-            (hou2 sai1 lei6 aa3 — Awesome job!)
-          </span>
+          hou2 sai1 lei6 aa3!{" "}
+          <span className="font-han font-normal text-stone-500 dark:text-stone-400">好犀利呀</span>{" "}
+          <span className="font-medium text-stone-500 dark:text-stone-400">(Awesome job!)</span>
         </p>
         <p className="mt-1 text-xs font-medium text-stone-600 dark:text-stone-300">
-          {meta ? `${meta.emoji} ${meta.name}` : `Scene ${level}`}
+          {meta ? `${meta.emoji} ${meta.name} · Stage ${currentStageNum} · ${standard.cefr}` : `Scene ${level}`}
         </p>
 
         <div className="mt-5 grid grid-cols-3 gap-2">
@@ -454,28 +554,97 @@ export function DictationSession({ level }: { level: number }) {
           </div>
         ) : null}
 
-        <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
-          <button
-            type="button"
-            onClick={startNewRound}
-            className="min-h-[48px] rounded-xl border-b-4 border-rose-700 bg-rose-600 px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0"
+        {nextUnlockedStage ? (
+          <div
+            data-testid="stage-unlocked-banner"
+            className="animate-pop mt-3 rounded-2xl border-2 border-emerald-400 bg-emerald-50 p-3.5 dark:border-emerald-700 dark:bg-emerald-950/40"
           >
-            Play another round ▶
-          </button>
-          {nextSceneMeta ? (
-            <Link
-              href={`/levels/${nextSceneMeta.level}`}
-              className="inline-flex min-h-[48px] items-center justify-center rounded-xl border-2 border-amber-300 bg-amber-50 px-5 py-2.5 text-sm font-bold text-amber-900 transition hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200"
+            <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+              🔓 Stage {nextUnlockedStage} Unlocked!
+            </p>
+            <p className="mt-0.5 text-xs text-emerald-900 dark:text-emerald-200">
+              You mastered Stage {nextUnlockedStage - 1} — ready for the next 4 chronological
+              phrases!
+            </p>
+          </div>
+        ) : null}
+
+        {summary.unlockedNextScene && nextSceneMeta && nextSceneStandard ? (
+          <div
+            data-testid="next-scene-unlocked-banner"
+            className="animate-pop mt-3 rounded-2xl border-2 border-rose-400 bg-rose-50 p-3.5 dark:border-rose-700 dark:bg-rose-950/40"
+          >
+            <p className="text-xs font-extrabold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+              🚀 New Level Gate Cleared!
+            </p>
+            <p className="mt-0.5 text-sm font-black text-stone-900 dark:text-stone-100">
+              {nextSceneMeta.emoji} Scene {nextSceneMeta.level}: {nextSceneMeta.name} (
+              {nextSceneStandard.cefr}) is now unlocked!
+            </p>
+          </div>
+        ) : null}
+
+        <div className="mt-6 flex flex-col gap-2.5">
+          {nextUnlockedStage ? (
+            <button
+              type="button"
+              data-testid="continue-next-stage-btn"
+              onClick={() => startNewRound({ stageNumber: nextUnlockedStage })}
+              className="min-h-[48px] w-full rounded-xl border-b-4 border-rose-700 bg-rose-600 px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0"
             >
-              Next: {nextSceneMeta.emoji} {nextSceneMeta.name} →
-            </Link>
+              Continue to Stage {nextUnlockedStage} ▶
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => startNewRound({ stageNumber: currentStageNum, reps: 2 })}
+              className="min-h-[48px] w-full rounded-xl border-b-4 border-rose-700 bg-rose-600 px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0"
+            >
+              🔁 Repeat Stage {currentStageNum} with Extra Reps ▶
+            </button>
+          )}
+
+          {summary.missedWordIds.length > 0 ? (
+            <button
+              type="button"
+              data-testid="repeat-missed-btn"
+              onClick={() => startNewRound({ focusWordIds: summary.missedWordIds })}
+              className="min-h-[46px] w-full rounded-xl border-2 border-amber-300 bg-amber-50 px-5 py-2.5 text-sm font-bold text-amber-900 transition hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+              🔁 Repeat Missed Phrases ({summary.missedWordIds.length})
+            </button>
+          ) : nextUnlockedStage ? (
+            <button
+              type="button"
+              onClick={() => startNewRound({ stageNumber: currentStageNum, reps: 2 })}
+              className="min-h-[46px] w-full rounded-xl border-2 border-amber-300 bg-amber-50 px-5 py-2.5 text-sm font-bold text-amber-900 transition hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+              🔁 Extra Repetition on Stage {currentStageNum}
+            </button>
           ) : null}
-          <Link
-            href="/"
-            className="inline-flex min-h-[48px] items-center justify-center rounded-xl border-2 border-stone-200 bg-white px-5 py-2.5 text-sm font-bold text-stone-700 hover:bg-stone-50 dark:border-slate-700 dark:bg-slate-800 dark:text-stone-200"
-          >
-            All scenes
-          </Link>
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+            {summary.unlockedNextScene && nextSceneMeta ? (
+              <Link
+                href={`/levels/${nextSceneMeta.level}`}
+                className="inline-flex min-h-[46px] flex-1 items-center justify-center rounded-xl border-2 border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
+              >
+                Next: {nextSceneMeta.emoji} {nextSceneMeta.name} →
+              </Link>
+            ) : null}
+            <Link
+              href={`/levels/${level}`}
+              className="inline-flex min-h-[46px] flex-1 items-center justify-center rounded-xl border-2 border-stone-200 bg-white px-4 py-2 text-sm font-bold text-stone-700 hover:bg-stone-50 dark:border-slate-700 dark:bg-slate-800 dark:text-stone-200"
+            >
+              Back to Stages
+            </Link>
+            <Link
+              href="/"
+              className="inline-flex min-h-[46px] flex-1 items-center justify-center rounded-xl border-2 border-stone-200 bg-white px-4 py-2 text-sm font-bold text-stone-700 hover:bg-stone-50 dark:border-slate-700 dark:bg-slate-800 dark:text-stone-200"
+            >
+              All scenes
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -528,7 +697,7 @@ export function DictationSession({ level }: { level: number }) {
         {step.kind === "intro" ? (
           <div className="text-center">
             <span className="inline-block rounded-full bg-sky-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-sky-700 dark:bg-sky-950 dark:text-sky-300">
-              ✨ New Phrase
+              ✨ New Phrase · Stage {currentStageNum}
             </span>
 
             <div className="mt-4 text-5xl" aria-hidden="true">
@@ -549,7 +718,7 @@ export function DictationSession({ level }: { level: number }) {
               </p>
             </div>
 
-            <div className="mt-5 flex items-center justify-center gap-2.5">
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
               <button
                 type="button"
                 data-testid="play-audio-btn"
@@ -559,23 +728,10 @@ export function DictationSession({ level }: { level: number }) {
               >
                 {playing ? "🔊 Playing…" : "🔊 Listen"}
               </button>
-              <button
-                type="button"
-                data-testid="slow-speed-btn"
-                onClick={() => {
-                  const next: PlaybackSpeed = speed === 1 ? 0.75 : 1;
-                  saveSpeed(next);
-                  void playClip(step.word.id, step.word.traditional, next);
-                }}
-                aria-pressed={speed !== 1}
-                className={`min-h-[48px] rounded-2xl border-2 px-3.5 text-xs font-bold transition ${
-                  speed !== 1
-                    ? "border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900"
-                    : "border-stone-200 text-stone-600 hover:bg-stone-50 dark:border-slate-700 dark:text-stone-300"
-                }`}
-              >
-                🐢 {speed === 1 ? "Slow" : "75% On"}
-              </button>
+              <SpeedCycleButton
+                speed={speed}
+                onCycle={(next) => void playClip(step.word.id, step.word.traditional, next)}
+              />
             </div>
 
             {step.word.literal || step.word.tip ? (
@@ -586,7 +742,9 @@ export function DictationSession({ level }: { level: number }) {
                     &ldquo;{step.word.literal}&rdquo;
                   </p>
                 ) : null}
-                {step.word.tip ? <p className={step.word.literal ? "mt-1" : ""}>💡 {step.word.tip}</p> : null}
+                {step.word.tip ? (
+                  <p className={step.word.literal ? "mt-1" : ""}>💡 {step.word.tip}</p>
+                ) : null}
               </div>
             ) : null}
 
@@ -595,11 +753,11 @@ export function DictationSession({ level }: { level: number }) {
               data-testid="intro-continue-btn"
               onClick={() => {
                 playPopSfx();
-                // Mark as introduced (box 1 if fresh) + 5 XP warmup
                 const cur = loadProgress();
                 const next = recordVerdict(cur, step.word.id, "partial");
                 saveProgress(next);
                 pushProgress(step.word.id, next.words[step.word.id]);
+                pushStats(next.stats);
                 setSessionXp((x) => x + XP_PER_PARTIAL);
                 window.dispatchEvent(new Event(PROGRESS_EVENT));
                 advance();
@@ -618,7 +776,7 @@ export function DictationSession({ level }: { level: number }) {
               👂 Listen &amp; Pick the Meaning
             </p>
 
-            <div className="mt-4 flex items-center justify-center gap-3">
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
                 data-testid="play-audio-btn"
@@ -629,28 +787,16 @@ export function DictationSession({ level }: { level: number }) {
               >
                 {playing ? "🔊" : "▶"}
               </button>
-              <button
-                type="button"
-                data-testid="slow-speed-btn"
-                onClick={() => saveSpeed(speed === 1 ? 0.75 : 1)}
-                aria-pressed={speed !== 1}
-                className={`min-h-[42px] rounded-full border-2 px-3.5 text-xs font-bold transition ${
-                  speed !== 1
-                    ? "border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900"
-                    : "border-stone-200 text-stone-600 dark:border-slate-700 dark:text-stone-300"
-                }`}
-              >
-                🐢 {speed === 1 ? "Slower" : "75% Slow"}
-              </button>
+              <SpeedCycleButton speed={speed} onCycle={() => undefined} />
             </div>
 
             {textOnly ? (
               <p className="mt-3 text-center text-sm font-bold text-stone-700 dark:text-stone-300">
-                {step.word.traditional} ({step.word.jyutping})
+                {step.word.jyutping} ({step.word.traditional})
               </p>
             ) : (
               <p className="mt-2.5 text-center text-xs text-stone-500 dark:text-stone-400">
-                Tap play, then pick what it means in English!
+                Tap play (or cycle 100% / 75% / 50%), then pick what it means!
               </p>
             )}
 
@@ -681,9 +827,12 @@ export function DictationSession({ level }: { level: number }) {
                     onClick={() => {
                       setSelectedOptionId(opt.id);
                       if (isRight) {
-                        recordOutcome("correct", "Spot on! 🎉", `${opt.traditional} means "${opt.english}".`, {
-                          word: step.word,
-                        });
+                        recordOutcome(
+                          "correct",
+                          "Spot on! 🎉",
+                          `${opt.jyutping} (${opt.traditional}) means "${opt.english}".`,
+                          { word: step.word }
+                        );
                       } else {
                         recordOutcome(
                           "incorrect",
@@ -747,9 +896,12 @@ export function DictationSession({ level }: { level: number }) {
                       setSelectedOptionId(opt.id);
                       void playClip(step.word.id, step.word.traditional);
                       if (isRight) {
-                        recordOutcome("correct", "Nailed it! ✨", `"${step.word.english}" is ${step.word.traditional}.`, {
-                          word: step.word,
-                        });
+                        recordOutcome(
+                          "correct",
+                          "Nailed it! ✨",
+                          `"${step.word.english}" is ${step.word.jyutping}.`,
+                          { word: step.word }
+                        );
                       } else {
                         recordOutcome(
                           "incorrect",
@@ -764,7 +916,11 @@ export function DictationSession({ level }: { level: number }) {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="flex flex-wrap gap-1 text-sm">
                         {parseJyutping(opt.jyutping).map((syl, pos) => (
-                          <JyutpingSyllable key={`${opt.id}-${pos}`} syllable={syl} showGlyph={false} />
+                          <JyutpingSyllable
+                            key={`${opt.id}-${pos}`}
+                            syllable={syl}
+                            showGlyph={false}
+                          />
                         ))}
                       </span>
                       <span className="font-han text-base text-stone-400 dark:text-stone-500">
@@ -881,13 +1037,16 @@ export function DictationSession({ level }: { level: number }) {
               <h2 className="mt-1 text-lg font-black text-stone-900 dark:text-stone-100">
                 &ldquo;{step.word.english}&rdquo;
               </h2>
-              <button
-                type="button"
-                onClick={() => void playClip(step.word.id, step.word.traditional)}
-                className="mt-2 inline-flex items-center gap-1 rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800 hover:bg-violet-200 dark:bg-violet-950 dark:text-violet-300"
-              >
-                🔊 Hear a hint
-              </button>
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void playClip(step.word.id, step.word.traditional)}
+                  className="inline-flex min-h-[40px] items-center gap-1 rounded-full bg-violet-100 px-3.5 text-xs font-bold text-violet-800 hover:bg-violet-200 dark:bg-violet-950 dark:text-violet-300"
+                >
+                  🔊 Hear a hint
+                </button>
+                <SpeedCycleButton speed={speed} onCycle={() => undefined} />
+              </div>
             </div>
 
             {/* Answer Tray */}
@@ -972,14 +1131,14 @@ export function DictationSession({ level }: { level: number }) {
                     recordOutcome(
                       "correct",
                       "Great sentence! 🧱✨",
-                      `${step.word.traditional} — "${step.word.english}"`,
+                      `${step.word.jyutping} (${step.word.traditional}) — "${step.word.english}"`,
                       { word: step.word }
                     );
                   } else {
                     recordOutcome(
                       "incorrect",
                       "Close! Check the word order:",
-                      `In Cantonese it goes: ${step.word.traditional} (${step.word.jyutping}).`,
+                      `In Cantonese it goes: ${step.word.jyutping} (${step.word.traditional}).`,
                       { word: step.word }
                     );
                   }
@@ -1008,20 +1167,27 @@ export function DictationSession({ level }: { level: number }) {
                 {step.dialogue.speakerEmoji}
               </div>
               <div className="flex-1 rounded-2xl rounded-tl-sm border-2 border-emerald-200 bg-emerald-50/70 p-3.5 dark:border-emerald-900 dark:bg-emerald-950/30">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-extrabold text-emerald-800 dark:text-emerald-300">
                     {step.dialogue.speakerName}
                   </span>
-                  <button
-                    type="button"
-                    data-testid="play-dialogue-btn"
-                    onClick={() =>
-                      void playClip(step.dialogue.id, step.dialogue.promptTraditional)
-                    }
-                    className="rounded-full bg-white px-2.5 py-1 text-xs font-bold text-emerald-700 shadow-sm hover:bg-emerald-100 dark:bg-slate-800 dark:text-emerald-300"
-                  >
-                    {playing ? "🔊 Playing…" : "🔊 Hear"}
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      data-testid="play-dialogue-btn"
+                      onClick={() =>
+                        void playClip(step.dialogue.id, step.dialogue.promptTraditional)
+                      }
+                      className="min-h-[36px] rounded-full bg-white px-3 py-1 text-xs font-bold text-emerald-700 shadow-sm hover:bg-emerald-100 dark:bg-slate-800 dark:text-emerald-300"
+                    >
+                      {playing ? "🔊 Playing…" : "🔊 Hear"}
+                    </button>
+                    <SpeedCycleButton
+                      speed={speed}
+                      onCycle={() => undefined}
+                      className="!min-h-[36px] !px-2.5 !text-[11px]"
+                    />
+                  </div>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1 text-base">
                   {parseJyutping(step.dialogue.promptJyutping).map((syl, pos) => (
@@ -1108,7 +1274,7 @@ export function DictationSession({ level }: { level: number }) {
               Listen closely! Which tone melody belongs on the highlighted syllable?
             </p>
 
-            <div className="mt-4 flex items-center justify-center gap-3">
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
                 data-testid="play-audio-btn"
@@ -1118,21 +1284,14 @@ export function DictationSession({ level }: { level: number }) {
               >
                 {playing ? "🔊" : "▶"}
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const next: PlaybackSpeed = speed === 1 ? 0.75 : 1;
-                  saveSpeed(next);
-                }}
-                className="rounded-full border-2 border-stone-200 px-3 py-1.5 text-xs font-bold text-stone-600 dark:border-slate-700 dark:text-stone-300"
-              >
-                🐢 {speed === 1 ? "Slower" : "75% Slow"}
-              </button>
+              <SpeedCycleButton speed={speed} onCycle={() => undefined} />
             </div>
 
             <p className="mt-3 text-sm font-bold text-stone-700 dark:text-stone-300">
               {step.word.emoji} {step.word.english} ·{" "}
-              <span className="font-han">{step.word.traditional}</span>
+              <span className="font-han text-stone-400 dark:text-stone-500">
+                {step.word.traditional}
+              </span>
             </p>
 
             <div className="mt-3 flex flex-wrap justify-center gap-2 text-lg">
@@ -1230,7 +1389,7 @@ export function DictationSession({ level }: { level: number }) {
               </p>
             </div>
 
-            <div className="mt-4 flex items-center justify-center gap-3">
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
               <button
                 type="button"
                 onClick={() => void playClip(step.word.id, step.word.traditional)}
@@ -1239,6 +1398,7 @@ export function DictationSession({ level }: { level: number }) {
               >
                 {playing ? "🔊 Playing…" : "🔊 Hear example"}
               </button>
+              <SpeedCycleButton speed={speed} onCycle={() => undefined} />
             </div>
 
             {canSpeak ? (
@@ -1258,7 +1418,9 @@ export function DictationSession({ level }: { level: number }) {
                   🎤
                 </button>
                 <p className="mt-2 text-xs font-medium text-stone-500 dark:text-stone-400">
-                  {listening ? interim || "Listening… tap to stop" : "Tap the mic and say the phrase!"}
+                  {listening
+                    ? interim || "Listening… tap to stop"
+                    : "Tap the mic and say the phrase!"}
                 </p>
                 {micError ? (
                   <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
@@ -1269,7 +1431,8 @@ export function DictationSession({ level }: { level: number }) {
               </div>
             ) : (
               <p className="mt-4 text-xs text-stone-500 dark:text-stone-400">
-                Voice check works in Safari (iOS/Mac) and Chrome/Edge—try saying it out loud to yourself!
+                Voice check works in Safari (iOS/Mac) and Chrome/Edge—try saying it out loud to
+                yourself!
               </p>
             )}
 
@@ -1281,7 +1444,7 @@ export function DictationSession({ level }: { level: number }) {
                   playPopSfx();
                   advance();
                 }}
-                className="mt-4 min-h-[42px] w-full rounded-xl border-2 border-stone-200 px-4 py-2 text-xs font-bold text-stone-600 hover:bg-stone-50 dark:border-slate-700 dark:text-stone-300 dark:hover:bg-slate-800"
+                className="mt-4 min-h-[44px] w-full rounded-xl border-2 border-stone-200 px-4 py-2 text-xs font-bold text-stone-600 hover:bg-stone-50 dark:border-slate-700 dark:text-stone-300 dark:hover:bg-slate-800"
               >
                 {canSpeak ? "Can't speak right now — continue →" : "I said it out loud! Continue →"}
               </button>
@@ -1295,7 +1458,7 @@ export function DictationSession({ level }: { level: number }) {
             <p className="text-center text-xs font-extrabold uppercase tracking-wider text-stone-500 dark:text-stone-400">
               ⌨️ Dictation Challenge
             </p>
-            <div className="mt-4 flex items-center justify-center gap-3">
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
                 data-testid="play-audio-btn"
@@ -1306,19 +1469,7 @@ export function DictationSession({ level }: { level: number }) {
               >
                 {playing ? "🔊" : "▶"}
               </button>
-              <button
-                type="button"
-                data-testid="slow-speed-btn"
-                onClick={() => saveSpeed(speed === 1 ? 0.75 : 1)}
-                aria-pressed={speed !== 1}
-                className={`min-h-[42px] rounded-full border-2 px-3.5 text-xs font-bold ${
-                  speed !== 1
-                    ? "border-stone-900 bg-stone-900 text-white dark:border-stone-100 dark:bg-stone-100 dark:text-stone-900"
-                    : "border-stone-200 text-stone-600 dark:border-slate-700 dark:text-stone-300"
-                }`}
-              >
-                🐢 {speed === 1 ? "Slower" : "75% Slow"}
-              </button>
+              <SpeedCycleButton speed={speed} onCycle={() => undefined} />
             </div>
             <p className="mt-2.5 text-center text-xs text-stone-500 dark:text-stone-400">
               Hint: {step.word.emoji} {step.word.english} — type Jyutping (e.g.{" "}
@@ -1353,7 +1504,7 @@ export function DictationSession({ level }: { level: number }) {
                 value={answer}
                 onChange={(e) => setAnswer(e.target.value)}
                 readOnly={feedback !== null}
-                placeholder="Type Jyutping or Chinese…"
+                placeholder="Type Jyutping (e.g. nei5 hou2)…"
                 autoComplete="off"
                 autoCapitalize="none"
                 autoCorrect="off"
@@ -1375,9 +1526,12 @@ export function DictationSession({ level }: { level: number }) {
               <button
                 type="button"
                 onClick={() =>
-                  recordOutcome("incorrect", "No worries — here it is!", "Listen again and remember the melody.", {
-                    word: step.word,
-                  })
+                  recordOutcome(
+                    "incorrect",
+                    "No worries — here it is!",
+                    "Listen again and remember the melody.",
+                    { word: step.word }
+                  )
                 }
                 className="mt-2.5 w-full text-center text-xs font-semibold text-stone-500 underline dark:text-stone-400"
               >

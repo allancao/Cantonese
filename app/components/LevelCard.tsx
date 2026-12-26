@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { SceneGateStatus, SceneStandard } from "../lib/progression";
 import type { LevelMeta, SceneAccent } from "../lib/types";
 
 const ACCENT_STYLES: Record<
@@ -45,62 +46,83 @@ const ACCENT_STYLES: Record<
 
 export function LevelCard({
   meta,
-  mastery,
+  standard,
+  gate,
+  activeStage,
   reviewDue,
-  freshCount,
   stars,
-  stamped,
 }: {
   meta: LevelMeta;
-  mastery: number;
+  standard: SceneStandard;
+  gate: SceneGateStatus;
+  activeStage: number;
   reviewDue: number;
-  freshCount: number;
   stars: number;
-  stamped: boolean;
 }) {
   const accent = ACCENT_STYLES[meta.accent] ?? ACCENT_STYLES.rose;
 
   return (
     <div
       data-testid={`scene-card-${meta.level}`}
-      className={`rounded-2xl border-2 border-b-4 border-stone-200/90 bg-white p-4 shadow-sm transition ${accent.border} dark:border-slate-800 dark:bg-slate-900`}
+      data-locked={gate.unlocked ? "false" : "true"}
+      className={`rounded-2xl border-2 border-b-4 p-4 shadow-sm transition ${
+        gate.unlocked
+          ? `border-stone-200/90 bg-white ${accent.border} dark:border-slate-800 dark:bg-slate-900`
+          : "border-dashed border-stone-200 bg-stone-50/80 dark:border-slate-800 dark:bg-slate-900/50"
+      }`}
     >
       <div className="flex items-start gap-3.5">
         <div
-          className={`flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl p-2.5 text-3xl ${accent.badge}`}
+          className={`flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl p-2.5 text-3xl ${
+            gate.unlocked
+              ? accent.badge
+              : "bg-stone-200/70 grayscale dark:bg-slate-800"
+          }`}
           aria-hidden="true"
         >
-          {meta.emoji}
+          {gate.unlocked ? meta.emoji : "🔒"}
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] font-bold uppercase tracking-wider text-stone-400 dark:text-stone-500">
                 Scene {meta.level}
               </span>
-              <h2 className="text-base font-extrabold text-stone-900 dark:text-stone-100">
-                {meta.name}
-              </h2>
-            </div>
-
-            <div className="flex items-center gap-1 text-xs">
-              {[1, 2, 3].map((n) => (
-                <span
-                  key={n}
-                  aria-hidden="true"
-                  className={n <= stars ? "text-amber-400" : "text-stone-200 dark:text-slate-700"}
-                >
-                  ★
-                </span>
-              ))}
-              {stamped ? (
-                <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/70 dark:text-amber-300">
-                  Stamped
+              <span className="rounded-md bg-stone-100 px-1.5 py-0.5 text-[10px] font-extrabold text-stone-700 dark:bg-slate-800 dark:text-stone-300">
+                {standard.cefr} · {standard.actfl}
+              </span>
+              {gate.accomplished ? (
+                <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[10px] font-extrabold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                  ✓ Accomplished
                 </span>
               ) : null}
             </div>
+
+            {gate.unlocked ? (
+              <div className="flex items-center gap-1 text-xs">
+                {[1, 2, 3].map((n) => (
+                  <span
+                    key={n}
+                    aria-hidden="true"
+                    className={
+                      n <= stars ? "text-amber-400" : "text-stone-200 dark:text-slate-700"
+                    }
+                  >
+                    ★
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <span className="rounded-full bg-stone-200 px-2 py-0.5 text-[10px] font-bold text-stone-600 dark:bg-slate-800 dark:text-stone-400">
+                Locked
+              </span>
+            )}
           </div>
+
+          <h3 className="mt-0.5 text-base font-extrabold text-stone-900 dark:text-stone-100">
+            {meta.name}
+          </h3>
 
           <p className="mt-0.5 text-xs font-medium text-stone-500 dark:text-stone-400">
             <span className="font-semibold text-stone-700 dark:text-stone-200">
@@ -109,49 +131,64 @@ export function LevelCard({
             · <span className="font-han text-stone-400 dark:text-stone-500">{meta.cantoneseTitle}</span>
           </p>
 
-          <p className="mt-1.5 text-sm leading-snug text-stone-600 dark:text-stone-300">
-            {meta.description}
+          <p className="mt-1.5 text-xs leading-relaxed text-stone-600 dark:text-stone-300">
+            <span className="font-bold text-stone-700 dark:text-stone-200">Can-do:</span>{" "}
+            {standard.canDo}
           </p>
         </div>
       </div>
 
-      <div className="mt-3.5 flex items-center gap-3">
-        <div className="flex-1">
-          <div className="h-2 overflow-hidden rounded-full bg-stone-100 dark:bg-slate-800">
-            <div
-              className={`h-full rounded-full transition-[width] duration-500 ${accent.bar}`}
-              style={{ width: `${mastery}%` }}
-            />
+      {gate.unlocked ? (
+        <div className="mt-3.5 flex flex-wrap items-center gap-3">
+          <div className="min-w-[160px] flex-1">
+            <div className="h-2 overflow-hidden rounded-full bg-stone-100 dark:bg-slate-800">
+              <div
+                className={`h-full rounded-full transition-[width] duration-500 ${accent.bar}`}
+                style={{ width: `${gate.mastery}%` }}
+              />
+            </div>
+            <div className="mt-1.5 flex justify-between text-[11px] font-semibold text-stone-500 dark:text-stone-400">
+              <span>
+                {gate.learnedCount}/{gate.totalWords} learned · {gate.mastery}%
+              </span>
+              <span>
+                {reviewDue > 0 ? `${reviewDue} due` : `Stage ${activeStage}/4`}
+              </span>
+            </div>
           </div>
-          <div className="mt-1.5 flex justify-between text-[11px] font-semibold text-stone-500 dark:text-stone-400">
-            <span>{mastery}% learned</span>
-            <span>
-              {reviewDue > 0
-                ? `${reviewDue} to review`
-                : freshCount > 0
-                  ? `${freshCount} new phrases`
-                  : `${meta.count} phrases`}
-            </span>
-          </div>
-        </div>
 
-        <div className="flex shrink-0 items-center gap-2">
-          <Link
-            href={`/levels/${meta.level}`}
-            data-testid={`browse-scene-${meta.level}`}
-            className="inline-flex min-h-[44px] items-center justify-center rounded-xl border-2 border-stone-200 px-3.5 text-xs font-bold text-stone-700 transition hover:bg-stone-50 active:scale-95 dark:border-slate-700 dark:text-stone-200 dark:hover:bg-slate-800"
-          >
-            Explore
-          </Link>
-          <Link
-            href={`/levels/${meta.level}/session`}
-            data-testid={`play-scene-${meta.level}`}
-            className={`inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 text-xs font-extrabold shadow-sm transition hover:brightness-105 active:scale-95 ${accent.pill}`}
-          >
-            Play ▶
-          </Link>
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              href={`/levels/${meta.level}`}
+              data-testid={`browse-scene-${meta.level}`}
+              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border-2 border-stone-200 px-3.5 text-xs font-bold text-stone-700 transition hover:bg-stone-50 active:scale-95 dark:border-slate-700 dark:text-stone-200 dark:hover:bg-slate-800"
+            >
+              Stages &amp; Reps
+            </Link>
+            <Link
+              href={`/levels/${meta.level}/session?stage=${activeStage}`}
+              data-testid={`play-scene-${meta.level}`}
+              className={`inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 text-xs font-extrabold shadow-sm transition hover:brightness-105 active:scale-95 ${accent.pill}`}
+            >
+              Play ▶
+            </Link>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200/80 bg-white/80 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-950/60">
+          <p className="text-xs font-medium text-stone-600 dark:text-stone-400">
+            🔒 {gate.blockedReason}
+          </p>
+          {gate.prevLevel ? (
+            <Link
+              href={`/levels/${gate.prevLevel}`}
+              className="inline-flex min-h-[38px] shrink-0 items-center rounded-lg bg-stone-900 px-3 text-xs font-bold text-white transition hover:bg-stone-700 dark:bg-stone-100 dark:text-stone-900"
+            >
+              Go to Scene {gate.prevLevel} →
+            </Link>
+          ) : null}
+        </div>
+      )}
     </div>
   );
 }

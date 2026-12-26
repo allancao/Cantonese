@@ -1,3 +1,4 @@
+import { currentProficiencyStanding } from "../lib/progression";
 import { rankForXp } from "../lib/srs";
 import type { LevelMeta, ProgressState } from "../lib/types";
 
@@ -10,15 +11,16 @@ export function PassportBar({
 }) {
   const { xp, dailyXp, dailyGoal, stamps } = progress.stats;
   const rank = rankForXp(xp);
+  const standing = currentProficiencyStanding(progress);
   const goalPct = Math.min(100, Math.round((dailyXp / Math.max(1, dailyGoal)) * 100));
 
   return (
     <section
-      aria-label="Hong Kong Passport and Daily Goal"
+      aria-label="Proficiency Level, Daily Goal, and Hong Kong Passport"
       data-testid="passport-bar"
       className="mb-5 rounded-2xl border-2 border-amber-200/80 bg-gradient-to-br from-amber-50 via-white to-rose-50/70 p-4 shadow-sm dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-900"
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <span
             className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-100 text-2xl shadow-inner dark:bg-amber-950/60"
@@ -27,10 +29,18 @@ export function PassportBar({
             {rank.emoji}
           </span>
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
-              Rank {rank.level}
-            </p>
-            <p className="text-base font-extrabold text-stone-900 dark:text-stone-100">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                data-testid="current-standard-badge"
+                className="rounded-md bg-rose-600 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white"
+              >
+                {standing.cefr} · {standing.actfl}
+              </span>
+              <span className="text-[11px] font-bold text-amber-700 dark:text-amber-400">
+                Rank {rank.level}
+              </span>
+            </div>
+            <p className="mt-0.5 text-base font-extrabold text-stone-900 dark:text-stone-100">
               {rank.title}
             </p>
           </div>

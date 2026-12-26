@@ -45,8 +45,8 @@ export async function speakCantonese(text: string, rate = 1): Promise<boolean> {
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.voice = voice;
   utterance.lang = voice.lang;
-  // Already slower than conversational; the preference scales it further.
-  utterance.rate = 0.85 * rate;
+  // Already slower than conversational; the preference scales it further (100%, 75%, 50%).
+  utterance.rate = Math.max(0.4, 0.85 * rate);
   window.speechSynthesis.speak(utterance);
   return true;
 }
