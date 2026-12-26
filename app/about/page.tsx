@@ -78,9 +78,9 @@ export default function AboutPage() {
               phrases in Scene N to unlock Scene N+1.
             </li>
             <li>
-              <strong>Reaching 75% Certification Mastery:</strong> Each phrase&apos;s level (0→5)
+              <strong>Reaching 100% Certification Mastery:</strong> Each phrase&apos;s level (0→5)
               contributes 20% toward scene mastery. After completing all 4 stages, keep playing
-              automatic Mastery Rounds until your phrases average 4/5 (75%+) to certify each
+              automatic Mastery Rounds until every phrase reaches 5/5 (100%) to certify each
               CEFR/ACTFL level.
             </li>
           </ul>

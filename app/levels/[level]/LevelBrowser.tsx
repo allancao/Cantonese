@@ -19,7 +19,6 @@ import {
   getSceneNextAction,
   getSceneStages,
   getSceneStandard,
-  LEVEL_ACCOMPLISHED_MASTERY,
   SCENE_GATE_MIN_LEARNED,
   STAGE_PASS_BOX,
   weakWordsForScene,
@@ -169,11 +168,11 @@ export function LevelBrowser({ level }: { level: number }) {
                 : `${standard.cefr} Certification Progress`}
             </span>
             <span className="text-amber-800 dark:text-amber-300">
-              {gate.mastery}% / {LEVEL_ACCOMPLISHED_MASTERY}% mastery
+              {gate.mastery}% mastery
             </span>
           </div>
 
-          <div className="relative mt-2 h-2.5 overflow-hidden rounded-full bg-stone-200/90 dark:bg-slate-800">
+          <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-stone-200/90 dark:bg-slate-800">
             <div
               className={`h-full rounded-full transition-[width] duration-500 ${
                 gate.accomplished
@@ -182,12 +181,6 @@ export function LevelBrowser({ level }: { level: number }) {
               }`}
               style={{ width: `${gate.mastery}%` }}
             />
-            <div
-              aria-hidden="true"
-              title={`${LEVEL_ACCOMPLISHED_MASTERY}% target`}
-              className="absolute bottom-0 top-0 w-0.5 bg-stone-700/60 dark:bg-stone-300/60"
-              style={{ left: `${LEVEL_ACCOMPLISHED_MASTERY}%` }}
-            />
           </div>
 
           <p
@@ -195,8 +188,8 @@ export function LevelBrowser({ level }: { level: number }) {
             className="mt-2 text-[11px] leading-relaxed text-stone-600 dark:text-stone-300"
           >
             {gate.accomplished
-              ? `You reached ${gate.mastery}% mastery and certified ${standard.cefr}.`
-              : `How to reach ${LEVEL_ACCOMPLISHED_MASTERY}%: Every correct answer levels up a phrase (0→5). Complete all 4 stages and keep replaying rounds until phrases average 4/5.`}
+              ? `You reached 100% mastery and certified ${standard.cefr}.`
+              : `How mastery works: Every correct answer levels up a phrase (0→5). Complete all 4 stages and keep practicing until every phrase reaches 5/5 (100%) to certify ${standard.cefr}.`}
             {!gate.gatePassed && level < 6
               ? ` Scene ${level + 1} unlocks once you learn ${SCENE_GATE_MIN_LEARNED}/${gate.totalWords} phrases (${gate.learnedCount} learned so far).`
               : ""}
@@ -378,7 +371,7 @@ export function LevelBrowser({ level }: { level: number }) {
                                     mastered
                                       ? "Level 5/5 (Mastered)"
                                       : learned
-                                        ? `Level ${box}/5 — keep practicing to reach 4/5+`
+                                        ? `Level ${box}/5 — keep practicing to reach 5/5`
                                         : `Level ${box}/5 — answer correctly to level up`
                                   }
                                   className="flex items-center gap-1"

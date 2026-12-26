@@ -1,4 +1,4 @@
-import { masteryForLevel } from "./srs";
+import { MASTERED_BOX, masteryForLevel } from "./srs";
 import type { ProgressState, VocabWord } from "./types";
 import { wordsForLevel } from "./vocab";
 
@@ -155,8 +155,8 @@ export const STAGE_PASS_BOX = 2;
 /** Minimum learned phrases in Scene N (out of 16) + Scene Stamp required to unlock Scene N+1. */
 export const SCENE_GATE_MIN_LEARNED = 12;
 
-/** Mastery % across a scene (or tier) to mark a standard level as fully accomplished. */
-export const LEVEL_ACCOMPLISHED_MASTERY = 75;
+/** Mastery % across a scene to mark a certification level as fully accomplished (100% = all phrases at 5/5). */
+export const LEVEL_ACCOMPLISHED_MASTERY = 100;
 
 export interface PhraseStageStatus {
   stageNumber: number; // 1..4
@@ -175,7 +175,7 @@ export interface SceneGateStatus {
   totalWords: number;
   mastery: number;
   gatePassed: boolean; // whether this scene has unlocked the next scene
-  accomplished: boolean; // CEFR/ACTFL benchmark fully accomplished (>=75% mastery + stamp)
+  accomplished: boolean; // CEFR/ACTFL benchmark fully accomplished (100% mastery + stamp)
   blockedReason?: string;
   prevLevel?: number;
   prevLearnedCount?: number;
@@ -276,7 +276,7 @@ export function activeStageNumber(level: number, progress: ProgressState): numbe
   return next ? next.stageNumber : stages[stages.length - 1]?.stageNumber ?? 1;
 }
 
-/** Counts phrases below Level 4/5 (or due/missed) in unlocked stages so mastery rounds reach 75%+. */
+/** Counts phrases below Level 5/5 (or due/missed) in unlocked stages so mastery rounds reach 100%. */
 export function weakWordsForScene(level: number, progress: ProgressState): VocabWord[] {
   const stages = getSceneStages(level, progress);
   const unlockedWords = stages.filter((s) => s.unlocked).flatMap((s) => s.words);
@@ -285,7 +285,7 @@ export function weakWordsForScene(level: number, progress: ProgressState): Vocab
     .filter((w) => {
       const p = progress.words[w.id];
       if (!p) return true;
-      return p.box < 4 || p.incorrectCount > 0 || new Date(p.dueAt).getTime() <= now;
+      return p.box < MASTERED_BOX || p.incorrectCount > 0 || new Date(p.dueAt).getTime() <= now;
     })
     .sort((a, b) => {
       const pa = progress.words[a.id];
@@ -308,7 +308,7 @@ export interface NextProgressiveAction {
 /**
  * Computes the single natural next progressive action for a given scene:
  * 1. Work through Stages 1 -> 4 chronologically.
- * 2. Once all 4 stages are learned, run targeted Mastery Review rounds until >=75% (CEFR certified).
+ * 2. Once all 4 stages are learned, run targeted Mastery Review rounds until 100% (CEFR certified).
  * 3. Once certified, move directly to the next chronological scene.
  */
 export function getSceneNextAction(

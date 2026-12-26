@@ -57,7 +57,7 @@ export function PassportBar({
                 gate.accomplished
                   ? `${std.cefr} Certified (${gate.mastery}%)`
                   : gate.unlocked
-                    ? `${std.cefr}: ${gate.mastery}% / 75% mastery`
+                    ? `${std.cefr}: ${gate.mastery}% mastery`
                     : `${std.cefr}: Locked`
               }
               data-testid={`stamp-${scene.level}`}

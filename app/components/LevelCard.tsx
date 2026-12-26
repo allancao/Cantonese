@@ -1,9 +1,5 @@
 import Link from "next/link";
-import {
-  LEVEL_ACCOMPLISHED_MASTERY,
-  type SceneGateStatus,
-  type SceneStandard,
-} from "../lib/progression";
+import type { SceneGateStatus, SceneStandard } from "../lib/progression";
 import type { LevelMeta, SceneAccent } from "../lib/types";
 
 const ACCENT_STYLES: Record<
@@ -104,25 +100,19 @@ export function LevelCard({
 
         {gate.unlocked ? (
           <div className="mt-3">
-            <div className="relative h-2 overflow-hidden rounded-full bg-stone-100 dark:bg-slate-800">
+            <div className="h-2 overflow-hidden rounded-full bg-stone-100 dark:bg-slate-800">
               <div
                 className={`h-full rounded-full transition-[width] duration-500 ${
                   gate.accomplished ? "bg-emerald-500" : accent.bar
                 }`}
                 style={{ width: `${gate.mastery}%` }}
               />
-              {/* 75% certification target tick */}
-              <div
-                aria-hidden="true"
-                className="absolute bottom-0 top-0 w-0.5 bg-stone-400/70 dark:bg-stone-500/70"
-                style={{ left: `${LEVEL_ACCOMPLISHED_MASTERY}%` }}
-              />
             </div>
             <div className="mt-1.5 flex items-center justify-between text-[11px] font-semibold text-stone-500 dark:text-stone-400">
               <span>
                 {gate.accomplished
-                  ? `${gate.mastery}% mastery · ${standard.cefr} complete`
-                  : `${gate.mastery}% / ${LEVEL_ACCOMPLISHED_MASTERY}% to certify ${standard.cefr}`}
+                  ? `100% · ${standard.cefr} certified`
+                  : `${gate.mastery}% mastery`}
               </span>
               <span>
                 {gate.learnedCount >= gate.totalWords

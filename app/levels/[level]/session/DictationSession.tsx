@@ -639,10 +639,10 @@ export function DictationSession({ level }: { level: number }) {
                 : `${standard.cefr} Certification`}
             </span>
             <span className="text-amber-800 dark:text-amber-300">
-              {summary.masteryPct}% / {LEVEL_ACCOMPLISHED_MASTERY}%
+              {summary.masteryPct}%
             </span>
           </div>
-          <div className="relative mt-2 h-2.5 overflow-hidden rounded-full bg-stone-200 dark:bg-slate-800">
+          <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-stone-200 dark:bg-slate-800">
             <div
               className={`h-full rounded-full transition-[width] duration-500 ${
                 summary.accomplished
@@ -651,18 +651,13 @@ export function DictationSession({ level }: { level: number }) {
               }`}
               style={{ width: `${summary.masteryPct}%` }}
             />
-            <div
-              aria-hidden="true"
-              className="absolute bottom-0 top-0 w-0.5 bg-stone-700/60 dark:bg-stone-300/60"
-              style={{ left: `${LEVEL_ACCOMPLISHED_MASTERY}%` }}
-            />
           </div>
           <p className="mt-1.5 text-[11px] text-stone-600 dark:text-stone-400">
             {summary.newlyCertified
-              ? `Congratulations! You reached ${summary.masteryPct}% mastery and certified ${standard.cefr}.`
+              ? `Congratulations! You reached 100% mastery and certified ${standard.cefr}.`
               : summary.accomplished
                 ? `${standard.cefr} mastery complete—ready to keep moving forward!`
-                : `Each correct answer levels up a phrase (0→5). Complete stages and replay rounds until phrases average 4/5 (${LEVEL_ACCOMPLISHED_MASTERY}%) to certify.`}
+                : `Each correct answer levels up a phrase (0→5). Complete all stages and keep practicing until every phrase reaches 5/5 (100%) to certify.`}
           </p>
         </div>
 

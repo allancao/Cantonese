@@ -104,17 +104,24 @@ test("getSceneNextAction guides learners naturally from stages -> mastery rounds
   assert.equal(masteryAction.kind, "mastery");
   assert.ok(masteryAction.href.includes("track=repeat"));
 
-  // Even at Box 3 (60% mastery), weakWordsForScene still targets phrases so learners reach >=75%
+  // Even at Box 3 (60%) and Box 4 (80%), weakWordsForScene still targets phrases until 100%
   for (const w of level1Words) {
     progress = recordVerdict(progress, w.id, "correct");
   }
   assert.equal(weakWordsForScene(1, progress).length, 16);
   assert.equal(getSceneNextAction(1, progress).kind, "mastery");
 
-  // One more correct pass -> Box 4 (80% mastery >= 75%) -> Certified! Next action moves to Scene 2
   for (const w of level1Words) {
     progress = recordVerdict(progress, w.id, "correct");
   }
+  assert.equal(getSceneGateStatus(1, progress).accomplished, false);
+  assert.equal(weakWordsForScene(1, progress).length, 16);
+
+  // One more correct pass -> Box 5 (100% mastery) -> Certified! Next action moves to Scene 2
+  for (const w of level1Words) {
+    progress = recordVerdict(progress, w.id, "correct");
+  }
+  assert.equal(getSceneGateStatus(1, progress).mastery, 100);
   assert.equal(getSceneGateStatus(1, progress).accomplished, true);
   assert.equal(getSceneNextAction(1, progress).kind, "next-scene");
   assert.equal(getSceneNextAction(1, progress).level, 2);
