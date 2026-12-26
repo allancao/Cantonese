@@ -1,10 +1,10 @@
-import { getDeviceId } from "./deviceId";
+import { fallbackNameFromEmail, getCachedUser, setCachedUser, type AuthUser } from "./auth";
 import { loadProgress, saveProgress } from "./srs";
-import { supabase } from "./supabase";
+import { createClient } from "./supabase/client";
 import type { LifetimeStats, ProgressState, WordProgress } from "./types";
 
 interface RemoteWordRow {
-  device_id: string;
+  user_id: string;
   word_id: string;
   box: number;
   due_at: string;
@@ -15,7 +15,9 @@ interface RemoteWordRow {
 }
 
 interface RemoteStatsRow {
-  device_id: string;
+  user_id: string;
+  display_name: string;
+  avatar: string;
   xp: number;
   daily_xp: number;
   daily_goal: number;
@@ -32,6 +34,26 @@ interface RemoteStatsRow {
   updated_at: string;
 }
 
+const LAST_SYNC_KEY = "jyutplay:last-sync-at";
+
+export function getLastSyncedAt(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(LAST_SYNC_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function recordLastSyncedAt() {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(LAST_SYNC_KEY, new Date().toISOString());
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 function toWordProgress(row: RemoteWordRow): WordProgress {
   return {
     box: row.box,
@@ -43,9 +65,9 @@ function toWordProgress(row: RemoteWordRow): WordProgress {
   };
 }
 
-function toWordRow(deviceId: string, wordId: string, progress: WordProgress): RemoteWordRow {
+function toWordRow(userId: string, wordId: string, progress: WordProgress): RemoteWordRow {
   return {
-    device_id: deviceId,
+    user_id: userId,
     word_id: wordId,
     box: progress.box,
     due_at: progress.dueAt,
@@ -56,13 +78,19 @@ function toWordRow(deviceId: string, wordId: string, progress: WordProgress): Re
   };
 }
 
-function toStatsRow(deviceId: string, stats: LifetimeStats): RemoteStatsRow {
+function toStatsRow(
+  userId: string,
+  stats: LifetimeStats,
+  profile: { displayName: string; avatar: string }
+): RemoteStatsRow {
   const starsJson: Record<string, number> = {};
   for (const [k, v] of Object.entries(stats.sceneStars)) {
     starsJson[String(k)] = v;
   }
   return {
-    device_id: deviceId,
+    user_id: userId,
+    display_name: profile.displayName,
+    avatar: profile.avatar,
     xp: stats.xp,
     daily_xp: stats.dailyXp,
     daily_goal: stats.dailyGoal,
@@ -80,25 +108,89 @@ function toStatsRow(deviceId: string, stats: LifetimeStats): RemoteStatsRow {
   };
 }
 
+async function resolveSignedInUser(): Promise<AuthUser | null> {
+  const supabase = createClient();
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) {
+    setCachedUser(null);
+    return null;
+  }
+  const existing = getCachedUser();
+  const metaName =
+    typeof data.user.user_metadata?.display_name === "string"
+      ? data.user.user_metadata.display_name
+      : undefined;
+  const user: AuthUser = {
+    id: data.user.id,
+    email: data.user.email ?? "",
+    displayName:
+      existing && existing.id === data.user.id
+        ? existing.displayName
+        : metaName || fallbackNameFromEmail(data.user.email),
+    avatar: existing && existing.id === data.user.id ? existing.avatar : "🧋",
+  };
+  setCachedUser(user);
+  return user;
+}
+
 export function pushProgress(wordId: string, progress: WordProgress): void {
-  const deviceId = getDeviceId();
-  if (!deviceId) return;
-  void supabase(deviceId)
-    .from("word_progress")
-    .upsert(toWordRow(deviceId, wordId, progress), { onConflict: "device_id,word_id" })
-    .then(undefined, () => undefined);
+  const cached = getCachedUser();
+  if (!cached) return;
+  const supabase = createClient();
+  void supabase
+    .from("user_word_progress")
+    .upsert(toWordRow(cached.id, wordId, progress), { onConflict: "user_id,word_id" })
+    .then(
+      ({ error }) => {
+        if (!error) recordLastSyncedAt();
+      },
+      () => undefined
+    );
 }
 
-export function pushStats(stats: LifetimeStats): void {
-  const deviceId = getDeviceId();
-  if (!deviceId) return;
-  void supabase(deviceId)
-    .from("device_stats")
-    .upsert(toStatsRow(deviceId, stats), { onConflict: "device_id" })
-    .then(undefined, () => undefined);
+export function pushStats(
+  stats: LifetimeStats,
+  profileOverride?: { displayName: string; avatar: string }
+): void {
+  const cached = getCachedUser();
+  if (!cached) return;
+  const profile = profileOverride ?? { displayName: cached.displayName, avatar: cached.avatar };
+  const supabase = createClient();
+  void supabase
+    .from("user_stats")
+    .upsert(toStatsRow(cached.id, stats, profile), { onConflict: "user_id" })
+    .then(
+      ({ error }) => {
+        if (!error) recordLastSyncedAt();
+      },
+      () => undefined
+    );
 }
 
-/** Merge remote word progress and device stats monotonically so no earned XP, stars, or stamps are lost. */
+export async function updateUserProfile(
+  displayName: string,
+  avatar: string
+): Promise<{ ok: boolean; error?: string }> {
+  const user = (await resolveSignedInUser()) ?? getCachedUser();
+  if (!user) return { ok: false, error: "Not signed in." };
+
+  const cleanName = displayName.trim() || fallbackNameFromEmail(user.email);
+  const nextUser: AuthUser = { ...user, displayName: cleanName, avatar };
+  setCachedUser(nextUser);
+
+  const local = loadProgress(user.id);
+  const supabase = createClient();
+  const { error } = await supabase
+    .from("user_stats")
+    .upsert(toStatsRow(user.id, local.stats, { displayName: cleanName, avatar }), {
+      onConflict: "user_id",
+    });
+  if (error) return { ok: false, error: error.message };
+  recordLastSyncedAt();
+  return { ok: true };
+}
+
+/** Merge remote word progress and gamification stats monotonically so no earned XP, stars, or stamps are lost. */
 export function mergeRemote(
   local: ProgressState,
   rows: RemoteWordRow[],
@@ -158,7 +250,12 @@ export function mergeRemote(
       stamps: mergedStamps,
       sceneStars: mergedStars,
     };
-    if (stats.xp !== local.stats.xp || mergedStamps.length !== local.stats.stamps.length) {
+
+    if (
+      stats.xp !== local.stats.xp ||
+      mergedStamps.length !== local.stats.stamps.length ||
+      stats.streakDays !== local.stats.streakDays
+    ) {
       changed += 1;
     }
   }
@@ -172,58 +269,78 @@ export interface PullResult {
   error?: string;
 }
 
-/** Pull this profile's words and gamification stats and merge them locally. */
-export async function pullProgress(deviceId?: string): Promise<PullResult> {
-  const id = deviceId ?? getDeviceId();
-  if (!id) return { ok: false, merged: 0, error: "No sync code on this device." };
+/** Pull the signed-in user's words, profile metadata, and gamification stats from Supabase. */
+export async function pullProgress(): Promise<PullResult> {
+  const user = await resolveSignedInUser();
+  if (!user) return { ok: false, merged: 0, error: "Sign in to sync your progress." };
 
   try {
-    const client = supabase(id);
+    const supabase = createClient();
     const [wordsRes, statsRes] = await Promise.all([
-      client.from("word_progress").select("*").eq("device_id", id),
-      client.from("device_stats").select("*").eq("device_id", id).maybeSingle(),
+      supabase.from("user_word_progress").select("*").eq("user_id", user.id),
+      supabase.from("user_stats").select("*").eq("user_id", user.id).maybeSingle(),
     ]);
 
     if (wordsRes.error) return { ok: false, merged: 0, error: wordsRes.error.message };
-    // Tolerate stats table error gracefully if offline/migrating
+
     const remoteStats = statsRes.error ? null : (statsRes.data as RemoteStatsRow | null);
+    if (remoteStats) {
+      setCachedUser({
+        ...user,
+        displayName: remoteStats.display_name || user.displayName,
+        avatar: remoteStats.avatar || user.avatar,
+      });
+    }
 
     const { state, changed } = mergeRemote(
-      loadProgress(),
+      loadProgress(user.id),
       (wordsRes.data ?? []) as RemoteWordRow[],
       remoteStats
     );
-    saveProgress(state);
+    saveProgress(state, user.id);
+    recordLastSyncedAt();
     return { ok: true, merged: changed };
   } catch (error) {
     return { ok: false, merged: 0, error: (error as Error).message };
   }
 }
 
-/** Upload every locally-known word and gamification stats to the shared sync code. */
+/** Upload every locally-cached word and gamification stats for the signed-in user. */
 export async function pushAllProgress(): Promise<PullResult> {
-  const deviceId = getDeviceId();
-  if (!deviceId) return { ok: false, merged: 0, error: "No sync code on this device." };
+  const user = await resolveSignedInUser();
+  if (!user) return { ok: false, merged: 0, error: "Sign in to sync your progress." };
 
-  const local = loadProgress();
+  const local = loadProgress(user.id);
   const rows = Object.entries(local.words).map(([wordId, progress]) =>
-    toWordRow(deviceId, wordId, progress)
+    toWordRow(user.id, wordId, progress)
   );
 
   try {
-    const client = supabase(deviceId);
+    const supabase = createClient();
     if (rows.length > 0) {
-      const { error } = await client
-        .from("word_progress")
-        .upsert(rows, { onConflict: "device_id,word_id" });
+      const { error } = await supabase
+        .from("user_word_progress")
+        .upsert(rows, { onConflict: "user_id,word_id" });
       if (error) return { ok: false, merged: 0, error: error.message };
     }
-    const { error: statsErr } = await client
-      .from("device_stats")
-      .upsert(toStatsRow(deviceId, local.stats), { onConflict: "device_id" });
+    const { error: statsErr } = await supabase
+      .from("user_stats")
+      .upsert(toStatsRow(user.id, local.stats, { displayName: user.displayName, avatar: user.avatar }), {
+        onConflict: "user_id",
+      });
     if (statsErr) return { ok: false, merged: 0, error: statsErr.message };
+    recordLastSyncedAt();
     return { ok: true, merged: rows.length };
   } catch (error) {
     return { ok: false, merged: 0, error: (error as Error).message };
   }
+}
+
+/** Full bidirectional reconciliation: pull remote changes, merge, then push any local updates. */
+export async function syncNow(): Promise<PullResult> {
+  const pulled = await pullProgress();
+  if (!pulled.ok) return pulled;
+  const pushed = await pushAllProgress();
+  if (!pushed.ok) return pushed;
+  return { ok: true, merged: pulled.merged };
 }

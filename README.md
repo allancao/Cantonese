@@ -37,10 +37,10 @@ uvx --with edge-tts python3 scripts/generate-audio-edge.py
 
 `scripts/generate-audio.mjs` automatically generates espeak-ng `.wav` fallbacks at build time for any clip without an `.mp3`.
 
-## Sync & Access Control
+## Authentication & Unified Sync
 
-- **Sync:** Each learner profile has its own UUID sync code on `/sync` backed by Supabase (`word_progress`), merging newest writes per phrase offline-first.
-- **Basic Auth (`middleware.ts`):** Set `BASIC_AUTH_USERS="user:pass,user2:pass2"` in production; local `npm run dev` skips the gate automatically.
+- **Sign In (`middleware.ts` + `/login` + `/auth/callback`):** Uses `@supabase/ssr` with cookie-based sessions verified via `supabase.auth.getClaims()` on every request. Unauthenticated requests redirect cleanly to `/login` (email + password sign in and account creation).
+- **Per-User Cloud Sync (`user_word_progress` + `user_stats`):** Every phrase review, XP gain, daily streak, star rating, display name/avatar, and Hong Kong Passport Stamp is tied to `auth.uid()` with strict Supabase RLS (`TO authenticated` + `(select auth.uid()) = user_id`), syncing automatically across desktop and iOS Safari.
 
 ## Licensing
 

@@ -6,7 +6,7 @@ import { JyutpingSyllable } from "../../components/JyutpingSyllable";
 import { ProfileBar } from "../../components/ProfileBar";
 import { PROGRESS_EVENT } from "../../components/SyncInit";
 import { playAudioById, playWord } from "../../lib/audio";
-import { PROFILE_EVENT } from "../../lib/profiles";
+import { AUTH_EVENT } from "../../lib/auth";
 import {
   emptyProgress,
   loadProgress,
@@ -34,10 +34,10 @@ export function LevelBrowser({ level }: { level: number }) {
     const refresh = () => setProgress(loadProgress());
     refresh();
     window.addEventListener(PROGRESS_EVENT, refresh);
-    window.addEventListener(PROFILE_EVENT, refresh);
+    window.addEventListener(AUTH_EVENT, refresh);
     return () => {
       window.removeEventListener(PROGRESS_EVENT, refresh);
-      window.removeEventListener(PROFILE_EVENT, refresh);
+      window.removeEventListener(AUTH_EVENT, refresh);
     };
   }, []);
 

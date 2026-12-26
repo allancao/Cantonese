@@ -74,16 +74,17 @@ export default function AboutPage() {
 
         <section className="rounded-2xl border-2 border-stone-200/80 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <h2 className="mb-1.5 font-extrabold text-stone-900 dark:text-stone-100">
-            Spaced repetition &amp; sync
+            Spaced repetition &amp; unified account sync
           </h2>
           <p>
             Behind the games, a 5-box Leitner scheduler brings phrases back right before you
-            forget them (0, 1, 3, 7, and 16 days). Progress stays on your device and can be
-            carried across devices anytime on{" "}
+            forget them (0, 1, 3, 7, and 16 days). Everything—your phrases, XP, daily streak,
+            and Passport Stamps—is privately tied to your signed-in account and syncs
+            automatically across desktop and iOS Safari. Check{" "}
             <Link href="/sync" className="font-semibold text-rose-600 underline dark:text-rose-400">
-              Sync
+              Account &amp; Sync
             </Link>{" "}
-            with no account required.
+            anytime.
           </p>
         </section>
       </div>

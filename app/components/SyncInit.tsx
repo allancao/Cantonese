@@ -1,34 +1,44 @@
 "use client";
 
 import { useEffect } from "react";
-import { getDeviceId } from "../lib/deviceId";
-import { PROFILE_EVENT } from "../lib/profiles";
+import { setCachedUser } from "../lib/auth";
+import { createClient } from "../lib/supabase/client";
 import { pullProgress } from "../lib/sync";
 
 export const PROGRESS_EVENT = "jyut-dictation:progress-updated";
 
 /**
- * Claims a device id on first visit and merges anything the server already holds for
- * the active learner profile. Runs silently in the background and never blocks UI.
+ * Keeps the browser aligned with the signed-in Supabase Auth user:
+ * pulls and merges cloud progress on initial load and whenever auth state changes.
  */
 export function SyncInit() {
   useEffect(() => {
     let cancelled = false;
+    const supabase = createClient();
 
-    const runPull = () => {
-      getDeviceId();
-      void pullProgress().then((result) => {
-        if (!cancelled && result.ok && result.merged > 0) {
-          window.dispatchEvent(new Event(PROGRESS_EVENT));
-        }
-      });
-    };
+    async function syncForSignedInUser() {
+      const result = await pullProgress();
+      if (!cancelled && result.ok) {
+        window.dispatchEvent(new Event(PROGRESS_EVENT));
+      }
+    }
 
-    runPull();
-    window.addEventListener(PROFILE_EVENT, runPull);
+    void syncForSignedInUser();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT") {
+        setCachedUser(null);
+        window.dispatchEvent(new Event(PROGRESS_EVENT));
+      } else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
+        void syncForSignedInUser();
+      }
+    });
+
     return () => {
       cancelled = true;
-      window.removeEventListener(PROFILE_EVENT, runPull);
+      subscription.unsubscribe();
     };
   }, []);
 

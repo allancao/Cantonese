@@ -1,7 +1,7 @@
-import { getActiveProfile } from "./profiles";
+import { getCurrentUserId } from "./auth";
 import type { LifetimeStats, ProgressState, Verdict, VocabWord, WordProgress } from "./types";
 
-const STORAGE_PREFIX = "jyutplay:progress:v2:";
+const STORAGE_PREFIX = "jyutplay:progress:v3:";
 
 /** Days until a word in each Leitner box comes back. Box 5 counts as mastered. */
 export const BOX_INTERVALS: Record<number, number> = { 1: 0, 2: 1, 3: 3, 4: 7, 5: 16 };
@@ -44,15 +44,15 @@ function yesterdayDateKey(now = new Date()): string {
   return localDateKey(prev);
 }
 
-function storageKey(profileId?: string): string {
-  const id = profileId ?? getActiveProfile().id;
+function storageKey(userId?: string): string {
+  const id = userId ?? getCurrentUserId();
   return `${STORAGE_PREFIX}${id}`;
 }
 
-export function loadProgress(profileId?: string): ProgressState {
+export function loadProgress(userId?: string): ProgressState {
   if (typeof window === "undefined") return emptyProgress();
   try {
-    const raw = window.localStorage.getItem(storageKey(profileId));
+    const raw = window.localStorage.getItem(storageKey(userId));
     if (!raw) return emptyProgress();
     const parsed = JSON.parse(raw) as Partial<ProgressState>;
     const mergedStats: LifetimeStats = {
@@ -78,10 +78,10 @@ export function loadProgress(profileId?: string): ProgressState {
   }
 }
 
-export function saveProgress(state: ProgressState, profileId?: string): void {
+export function saveProgress(state: ProgressState, userId?: string): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(storageKey(profileId), JSON.stringify(state));
+    window.localStorage.setItem(storageKey(userId), JSON.stringify(state));
   } catch {
     // Non-persisting session; the in-memory state still drives the UI.
   }

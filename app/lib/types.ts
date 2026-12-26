@@ -99,10 +99,3 @@ export interface ProgressState {
   words: Record<string, WordProgress>;
   stats: LifetimeStats;
 }
-
-export interface LearnerProfile {
-  id: string;
-  name: string;
-  avatar: string;
-  deviceId: string;
-}

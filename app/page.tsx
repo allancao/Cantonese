@@ -7,7 +7,7 @@ import { ProfileBar } from "./components/ProfileBar";
 import { SoundGuide } from "./components/SoundGuide";
 import { PROGRESS_EVENT } from "./components/SyncInit";
 import { ToneLegend } from "./components/ToneLegend";
-import { PROFILE_EVENT } from "./lib/profiles";
+import { AUTH_EVENT } from "./lib/auth";
 import {
   emptyProgress,
   loadProgress,
@@ -27,10 +27,10 @@ export default function HomePage() {
     const refresh = () => setProgress(loadProgress());
     refresh();
     window.addEventListener(PROGRESS_EVENT, refresh);
-    window.addEventListener(PROFILE_EVENT, refresh);
+    window.addEventListener(AUTH_EVENT, refresh);
     return () => {
       window.removeEventListener(PROGRESS_EVENT, refresh);
-      window.removeEventListener(PROFILE_EVENT, refresh);
+      window.removeEventListener(AUTH_EVENT, refresh);
     };
   }, []);
 

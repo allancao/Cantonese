@@ -1,41 +1,55 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
+  AUTH_EVENT,
   AVATAR_CHOICES,
-  createProfile,
-  getActiveProfile,
-  loadProfiles,
-  PROFILE_EVENT,
-  setActiveProfile,
-} from "../lib/profiles";
+  getCachedUser,
+  signOutUser,
+  type AuthUser,
+} from "../lib/auth";
 import { loadSfxEnabled, playPopSfx, saveSfxEnabled, SFX_EVENT } from "../lib/sfx";
-import type { LearnerProfile, ProgressState } from "../lib/types";
+import { updateUserProfile } from "../lib/sync";
+import type { ProgressState } from "../lib/types";
 
 export function ProfileBar({ progress }: { progress: ProgressState }) {
-  const [profiles, setProfiles] = useState<LearnerProfile[]>([]);
-  const [active, setActive] = useState<LearnerProfile | null>(null);
+  const router = useRouter();
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [open, setOpen] = useState(false);
   const [sfxOn, setSfxOn] = useState(true);
-  const [adding, setAdding] = useState(false);
-  const [newName, setNewName] = useState("");
-  const [newAvatar, setNewAvatar] = useState<string>("🥟");
+  const [editing, setEditing] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editAvatar, setEditAvatar] = useState<string>("🧋");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    const sync = () => {
-      setProfiles(loadProfiles());
-      setActive(getActiveProfile());
+    const syncUser = () => {
+      const u = getCachedUser();
+      setUser(u);
+      if (u) {
+        setEditName(u.displayName);
+        setEditAvatar(u.avatar);
+      }
     };
     const syncSfx = () => setSfxOn(loadSfxEnabled());
-    sync();
+    syncUser();
     syncSfx();
-    window.addEventListener(PROFILE_EVENT, sync);
+    window.addEventListener(AUTH_EVENT, syncUser);
     window.addEventListener(SFX_EVENT, syncSfx);
     return () => {
-      window.removeEventListener(PROFILE_EVENT, sync);
+      window.removeEventListener(AUTH_EVENT, syncUser);
       window.removeEventListener(SFX_EVENT, syncSfx);
     };
   }, []);
+
+  async function handleSignOut() {
+    setOpen(false);
+    await signOutUser();
+    router.replace("/login");
+    router.refresh();
+  }
 
   return (
     <div className="mb-5">
@@ -51,14 +65,14 @@ export function ProfileBar({ progress }: { progress: ProgressState }) {
           className="flex min-h-[44px] items-center gap-2 rounded-xl px-2 py-1 text-left transition hover:bg-amber-50 dark:hover:bg-slate-800"
         >
           <span className="text-2xl leading-none" aria-hidden="true">
-            {active?.avatar ?? "🧋"}
+            {user?.avatar ?? "🧋"}
           </span>
           <span className="leading-tight">
-            <span className="block text-sm font-bold text-stone-900 dark:text-stone-100">
-              {active?.name ?? "Learner"}
+            <span className="block max-w-[140px] truncate text-sm font-bold text-stone-900 dark:text-stone-100">
+              {user?.displayName ?? "Learner"}
             </span>
-            <span className="block text-[11px] font-medium text-amber-700 dark:text-amber-400">
-              Everyday Cantonese ▾
+            <span className="block text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+              {user ? "☁️ Synced ▾" : "Account ▾"}
             </span>
           </span>
         </button>
@@ -125,15 +139,25 @@ export function ProfileBar({ progress }: { progress: ProgressState }) {
         </div>
       </div>
 
-      {open && active ? (
+      {open ? (
         <div
           data-testid="profile-drawer"
           className="animate-pop mt-2 rounded-2xl border-2 border-amber-200 bg-white p-4 shadow-md dark:border-slate-700 dark:bg-slate-900"
         >
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-              Learner Profiles
-            </h2>
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="text-sm font-extrabold text-stone-900 dark:text-stone-100">
+                {user?.avatar ?? "🧋"} {user?.displayName ?? "Learner"}
+              </p>
+              {user?.email ? (
+                <p
+                  data-testid="account-email"
+                  className="text-xs text-stone-500 dark:text-stone-400"
+                >
+                  {user.email}
+                </p>
+              ) : null}
+            </div>
             <button
               type="button"
               onClick={() => setOpen(false)}
@@ -143,99 +167,88 @@ export function ProfileBar({ progress }: { progress: ProgressState }) {
             </button>
           </div>
 
-          <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {profiles.map((profile) => {
-              const isCurrent = profile.id === active.id;
-              return (
+          {editing ? (
+            <form
+              className="mt-3 space-y-2.5 rounded-xl bg-amber-50/70 p-3 dark:bg-slate-950"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setSaving(true);
+                await updateUserProfile(editName, editAvatar);
+                setSaving(false);
+                setEditing(false);
+              }}
+            >
+              <input
+                type="text"
+                data-testid="edit-profile-name"
+                value={editName}
+                onChange={(e) => setEditName(e.target.value)}
+                placeholder="Display name"
+                className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+              />
+              <div className="flex flex-wrap gap-1.5">
+                {AVATAR_CHOICES.map((av) => (
+                  <button
+                    key={av}
+                    type="button"
+                    onClick={() => setEditAvatar(av)}
+                    className={`flex h-10 w-10 items-center justify-center rounded-lg border text-lg ${
+                      editAvatar === av
+                        ? "border-rose-500 bg-rose-50 dark:bg-rose-950"
+                        : "border-stone-200 bg-white dark:border-slate-700 dark:bg-slate-900"
+                    }`}
+                  >
+                    {av}
+                  </button>
+                ))}
+              </div>
+              <div className="flex justify-end gap-2">
                 <button
-                  key={profile.id}
                   type="button"
-                  data-testid={`select-profile-${profile.id}`}
-                  onClick={() => {
-                    playPopSfx();
-                    setActiveProfile(profile.id);
-                    setOpen(false);
-                  }}
-                  className={`flex min-h-[48px] items-center gap-2.5 rounded-xl border-2 px-3 py-2 text-left transition ${
-                    isCurrent
-                      ? "border-rose-500 bg-rose-50/70 dark:border-rose-400 dark:bg-rose-950/30"
-                      : "border-stone-200 hover:border-amber-300 dark:border-slate-700 dark:hover:border-slate-500"
-                  }`}
+                  onClick={() => setEditing(false)}
+                  className="min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-medium text-stone-500"
                 >
-                  <span className="text-2xl">{profile.avatar}</span>
-                  <span className="min-w-0 flex-1 truncate text-sm font-bold">{profile.name}</span>
-                  {isCurrent ? (
-                    <span className="text-xs font-bold text-rose-600 dark:text-rose-400">Active</span>
-                  ) : null}
+                  Cancel
                 </button>
-              );
-            })}
-          </div>
-
-          <div className="mt-3 border-t border-stone-200 pt-3 dark:border-slate-800">
-            {!adding ? (
+                <button
+                  type="submit"
+                  disabled={saving}
+                  data-testid="save-profile-btn"
+                  className="min-h-[38px] rounded-lg bg-rose-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-rose-500 disabled:opacity-50"
+                >
+                  {saving ? "Saving…" : "Save"}
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-stone-200 pt-3 dark:border-slate-800">
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  data-testid="edit-profile-btn"
+                  onClick={() => setEditing(true)}
+                  className="min-h-[40px] rounded-xl border border-stone-200 px-3 text-xs font-bold text-stone-700 hover:bg-stone-50 dark:border-slate-700 dark:text-stone-200 dark:hover:bg-slate-800"
+                >
+                  Edit name &amp; avatar
+                </button>
+                <Link
+                  href="/sync"
+                  onClick={() => setOpen(false)}
+                  className="inline-flex min-h-[40px] items-center rounded-xl border border-stone-200 px-3 text-xs font-bold text-stone-700 hover:bg-stone-50 dark:border-slate-700 dark:text-stone-200 dark:hover:bg-slate-800"
+                >
+                  ☁️ Sync status
+                </Link>
+              </div>
               <button
                 type="button"
-                data-testid="add-profile-btn"
-                onClick={() => setAdding(true)}
-                className="min-h-[40px] rounded-lg px-2.5 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                data-testid="sign-out-btn"
+                onClick={() => void handleSignOut()}
+                className="min-h-[40px] rounded-xl px-3 text-xs font-bold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
               >
-                + Add another learner profile
+                Sign out
               </button>
-            ) : (
-              <form
-                className="space-y-2.5 rounded-xl bg-amber-50/70 p-3 dark:bg-slate-950"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  createProfile(newName, newAvatar);
-                  setNewName("");
-                  setAdding(false);
-                  setOpen(false);
-                }}
-              >
-                <input
-                  type="text"
-                  data-testid="new-profile-name"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="Name (e.g. Allan or Maya)"
-                  className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
-                />
-                <div className="flex flex-wrap gap-1.5">
-                  {AVATAR_CHOICES.map((av) => (
-                    <button
-                      key={av}
-                      type="button"
-                      onClick={() => setNewAvatar(av)}
-                      className={`flex h-10 w-10 items-center justify-center rounded-lg border text-lg ${
-                        newAvatar === av
-                          ? "border-rose-500 bg-rose-50 dark:bg-rose-950"
-                          : "border-stone-200 bg-white dark:border-slate-700 dark:bg-slate-900"
-                      }`}
-                    >
-                      {av}
-                    </button>
-                  ))}
-                </div>
-                <div className="flex justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setAdding(false)}
-                    className="min-h-[38px] rounded-lg px-3 py-1.5 text-xs font-medium text-stone-500"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    data-testid="save-profile-btn"
-                    className="min-h-[38px] rounded-lg bg-rose-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-rose-500"
-                  >
-                    Save
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       ) : null}
     </div>
