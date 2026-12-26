@@ -10,6 +10,11 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+button,
+a {
+  touch-action: manipulation;
+}
+
 /* Stops iOS Safari zooming on focus, which would otherwise jolt the layout mid-session. */
 input[type="text"] {
   font-size: max(16px, 1rem);
@@ -53,8 +58,23 @@ input[type="text"] {
   }
 }
 
+@keyframes slide-up {
+  0% {
+    transform: translateY(100%);
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
 .animate-pop {
   animation: pop-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-slide-up {
+  animation: slide-up 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-shake {

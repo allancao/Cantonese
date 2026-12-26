@@ -135,6 +135,12 @@ test.describe("JyutPlay Standards, Chronological Gates, 50% Speed & Repetition",
         }
         await page.locator('[data-correct="true"]').first().click();
         await expect(page.getByTestId("step-feedback")).toHaveAttribute("data-verdict", "correct");
+        // Verify sticky bottom Continue button is immediately inside viewport without scrolling
+        const nextBtnBox = await page.getByTestId("next-step-btn").boundingBox();
+        const vp = page.viewportSize();
+        expect(nextBtnBox).not.toBeNull();
+        expect(vp).not.toBeNull();
+        expect(nextBtnBox!.y + nextBtnBox!.height).toBeLessThanOrEqual(vp!.height + 1);
         if (kind === "pick-cantonese") {
           await expect(page.locator('[data-testid^="option-english-"]').first()).toBeVisible();
         }

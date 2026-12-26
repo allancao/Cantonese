@@ -67,10 +67,22 @@ const BLOCKED_ERRORS: RecognitionError[] = [
   "language",
 ];
 
-const VERDICT_STYLE: Record<Verdict, string> = {
-  correct: "border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40",
-  partial: "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40",
-  incorrect: "border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/40",
+const VERDICT_DOCK_STYLE: Record<Verdict, string> = {
+  correct:
+    "border-emerald-300 bg-emerald-50/95 dark:border-emerald-800 dark:bg-emerald-950/95",
+  partial:
+    "border-amber-300 bg-amber-50/95 dark:border-amber-800 dark:bg-amber-950/95",
+  incorrect:
+    "border-rose-300 bg-rose-50/95 dark:border-rose-800 dark:bg-rose-950/95",
+};
+
+const VERDICT_BTN_STYLE: Record<Verdict, string> = {
+  correct:
+    "border-emerald-700 bg-emerald-600 text-white hover:bg-emerald-500",
+  partial:
+    "border-amber-700 bg-amber-600 text-white hover:bg-amber-500",
+  incorrect:
+    "border-rose-700 bg-rose-600 text-white hover:bg-rose-500",
 };
 
 interface StepFeedback {
@@ -432,7 +444,97 @@ export function DictationSession({ level }: { level: number }) {
       });
     }
     setIndex(nextIdx);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }, [index, level, missedWordIds, mistakeNotes, sessionXp, steps, tally]);
+
+  const completeIntroStep = useCallback(
+    (word: VocabWord) => {
+      playPopSfx();
+      const cur = loadProgress();
+      const next = recordVerdict(cur, word.id, "partial");
+      saveProgress(next);
+      pushProgress(word.id, next.words[word.id]);
+      pushStats(next.stats);
+      setSessionXp((x) => x + XP_PER_PARTIAL);
+      window.dispatchEvent(new Event(PROGRESS_EVENT));
+      advance();
+    },
+    [advance]
+  );
+
+  // Desktop keyboard shortcuts: Enter/Space to continue, 1-4 to pick options, R to replay audio
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      const inInput =
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.isContentEditable;
+
+      if (feedback) {
+        if (event.key === "Enter" || (!inInput && event.key === " ")) {
+          event.preventDefault();
+          advance();
+        }
+        return;
+      }
+
+      if (!step || inInput) return;
+
+      if (step.kind === "intro" && (event.key === "Enter" || event.key === " ")) {
+        event.preventDefault();
+        completeIntroStep(step.word);
+        return;
+      }
+
+      if (event.key === "r" || event.key === "R") {
+        if ("word" in step) {
+          event.preventDefault();
+          void playClip(step.word.id, step.word.traditional);
+        } else if (step.kind === "dialogue-reply") {
+          event.preventDefault();
+          void playClip(step.dialogue.id, step.dialogue.promptTraditional);
+        }
+        return;
+      }
+
+      const num = Number(event.key);
+      if (num >= 1 && num <= 4) {
+        const optionIdx = num - 1;
+        if (step.kind === "listen-pick" || step.kind === "pick-cantonese") {
+          const opt = step.options[optionIdx];
+          if (opt) {
+            event.preventDefault();
+            document
+              .querySelector<HTMLButtonElement>(`[data-testid="option-${opt.id}"]`)
+              ?.click();
+          }
+        } else if (step.kind === "dialogue-reply") {
+          const opt = step.dialogue.options[optionIdx];
+          if (opt) {
+            event.preventDefault();
+            document
+              .querySelector<HTMLButtonElement>(`[data-testid="dialogue-opt-${opt.id}"]`)
+              ?.click();
+          }
+        } else if (step.kind === "tone-quiz") {
+          const toneChoice = step.toneChoices[optionIdx];
+          if (toneChoice) {
+            event.preventDefault();
+            document
+              .querySelector<HTMLButtonElement>(`[data-testid="tone-choice-${toneChoice}"]`)
+              ?.click();
+          }
+        }
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [advance, completeIntroStep, feedback, playClip, step]);
 
   function attemptMatch(leftId: string, rightId: string, matchWords: VocabWord[]) {
     if (leftId === rightId) {
@@ -807,12 +909,16 @@ export function DictationSession({ level }: { level: number }) {
   const progressPct = Math.round((index / steps.length) * 100);
 
   return (
-    <div data-testid="session-container" data-step-kind={step.kind}>
+    <div
+      data-testid="session-container"
+      data-step-kind={step.kind}
+      className={feedback ? "pb-44" : "pb-6"}
+    >
       {/* Top Session Bar */}
-      <div className="mb-3 flex items-center justify-between gap-2 text-xs font-bold">
+      <div className="mb-2 flex items-center justify-between gap-2 text-xs font-bold">
         <Link
           href={`/levels/${level}`}
-          className="inline-flex min-h-[44px] items-center rounded-lg px-1 text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100"
+          className="inline-flex min-h-[40px] items-center rounded-lg px-1 text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100"
         >
           ✕ {meta ? `${meta.emoji} ${meta.name}` : `Scene ${level}`}
         </Link>
@@ -836,7 +942,7 @@ export function DictationSession({ level }: { level: number }) {
       </div>
 
       {/* Progress Bar */}
-      <div className="h-2.5 overflow-hidden rounded-full bg-stone-200/80 dark:bg-slate-800">
+      <div className="h-2 overflow-hidden rounded-full bg-stone-200/80 dark:bg-slate-800">
         <div
           className="h-full rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 transition-[width] duration-300"
           style={{ width: `${Math.max(8, progressPct)}%` }}
@@ -844,39 +950,39 @@ export function DictationSession({ level }: { level: number }) {
       </div>
 
       {/* Main Exercise Card */}
-      <div className="animate-pop mt-5 rounded-3xl border-2 border-stone-200/90 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="animate-pop mt-3 rounded-3xl border-2 border-stone-200/90 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900">
         {/* =============================================================== 1. INTRO */}
         {step.kind === "intro" ? (
           <div className="text-center">
-            <span className="inline-block rounded-full bg-sky-100 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-sky-700 dark:bg-sky-950 dark:text-sky-300">
+            <span className="inline-block rounded-full bg-sky-100 px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-sky-700 dark:bg-sky-950 dark:text-sky-300">
               ✨ New Phrase · Stage {currentStageNum}
             </span>
 
-            <div className="mt-4 text-5xl" aria-hidden="true">
+            <div className="mt-2.5 text-4xl" aria-hidden="true">
               {step.word.emoji}
             </div>
-            <h2 className="mt-2 text-2xl font-black text-stone-900 dark:text-stone-100">
+            <h2 className="mt-1.5 text-xl font-black text-stone-900 sm:text-2xl dark:text-stone-100">
               {step.word.english}
             </h2>
 
-            <div className="mt-4 flex flex-col items-center gap-2">
-              <div className="flex flex-wrap justify-center gap-1.5 text-xl">
+            <div className="mt-3 flex flex-col items-center gap-1.5">
+              <div className="flex flex-wrap justify-center gap-1.5 text-lg sm:text-xl">
                 {parseJyutping(step.word.jyutping).map((syllable, pos) => (
                   <JyutpingSyllable key={`intro-${pos}`} syllable={syllable} />
                 ))}
               </div>
-              <p className="font-han text-xl text-stone-400 dark:text-stone-500">
+              <p className="font-han text-lg text-stone-400 dark:text-stone-500">
                 {step.word.traditional}
               </p>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+            <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"
                 data-testid="play-audio-btn"
                 onClick={() => void playClip(step.word.id, step.word.traditional)}
                 disabled={playing}
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl border-b-4 border-amber-600 bg-amber-400 px-5 py-2.5 text-sm font-extrabold text-stone-900 transition hover:bg-amber-300 active:translate-y-0.5 active:border-b-0 disabled:opacity-60"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border-b-4 border-amber-600 bg-amber-400 px-5 py-2 text-sm font-extrabold text-stone-900 transition hover:bg-amber-300 active:translate-y-0.5 active:border-b-0 disabled:opacity-60"
               >
                 {playing ? "🔊 Playing…" : "🔊 Listen"}
               </button>
@@ -887,7 +993,7 @@ export function DictationSession({ level }: { level: number }) {
             </div>
 
             {step.word.literal || step.word.tip ? (
-              <div className="mt-5 rounded-2xl bg-amber-50/80 p-3.5 text-left text-xs leading-relaxed text-stone-700 dark:bg-slate-800/80 dark:text-stone-300">
+              <div className="mt-3.5 rounded-2xl bg-amber-50/80 p-3 text-left text-xs leading-relaxed text-stone-700 dark:bg-slate-800/80 dark:text-stone-300">
                 {step.word.literal ? (
                   <p>
                     <strong className="text-amber-800 dark:text-amber-300">Literally:</strong>{" "}
@@ -903,20 +1009,13 @@ export function DictationSession({ level }: { level: number }) {
             <button
               type="button"
               data-testid="intro-continue-btn"
-              onClick={() => {
-                playPopSfx();
-                const cur = loadProgress();
-                const next = recordVerdict(cur, step.word.id, "partial");
-                saveProgress(next);
-                pushProgress(step.word.id, next.words[step.word.id]);
-                pushStats(next.stats);
-                setSessionXp((x) => x + XP_PER_PARTIAL);
-                window.dispatchEvent(new Event(PROGRESS_EVENT));
-                advance();
-              }}
-              className="mt-5 min-h-[50px] w-full rounded-2xl border-b-4 border-rose-700 bg-rose-600 px-4 py-3 text-sm font-extrabold text-white transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0"
+              onClick={() => completeIntroStep(step.word)}
+              className="mt-4 min-h-[48px] w-full rounded-2xl border-b-4 border-rose-700 bg-rose-600 px-4 py-2.5 text-sm font-extrabold text-white transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0"
             >
-              Got it! Let&apos;s play →
+              Got it! Let&apos;s play →{" "}
+              <span className="ml-1 hidden rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-bold sm:inline">
+                Enter ↵
+              </span>
             </button>
           </div>
         ) : null}
@@ -925,7 +1024,7 @@ export function DictationSession({ level }: { level: number }) {
         {step.kind === "listen-pick" ? (
           <div>
             {step.isRetry ? (
-              <div className="mb-2 text-center">
+              <div className="mb-1.5 text-center">
                 <span
                   data-testid="retry-badge"
                   className="inline-block rounded-full bg-amber-100 px-3 py-0.5 text-[11px] font-extrabold text-amber-900 dark:bg-amber-950 dark:text-amber-200"
@@ -938,14 +1037,14 @@ export function DictationSession({ level }: { level: number }) {
               👂 Listen &amp; Pick the Meaning
             </p>
 
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
                 data-testid="play-audio-btn"
                 onClick={() => void playClip(step.word.id, step.word.traditional)}
                 disabled={playing}
                 aria-label="Play Cantonese phrase"
-                className="flex h-20 w-20 items-center justify-center rounded-full border-b-4 border-rose-700 bg-rose-600 text-3xl text-white shadow-md transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0 disabled:opacity-60"
+                className="flex h-16 w-16 items-center justify-center rounded-full border-b-4 border-rose-700 bg-rose-600 text-2xl text-white shadow-md transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0 disabled:opacity-60"
               >
                 {playing ? "🔊" : "▶"}
               </button>
@@ -953,17 +1052,13 @@ export function DictationSession({ level }: { level: number }) {
             </div>
 
             {textOnly ? (
-              <p className="mt-3 text-center text-sm font-bold text-stone-700 dark:text-stone-300">
+              <p className="mt-2 text-center text-sm font-bold text-stone-700 dark:text-stone-300">
                 {step.word.jyutping} ({step.word.traditional})
               </p>
-            ) : (
-              <p className="mt-2.5 text-center text-xs text-stone-500 dark:text-stone-400">
-                Tap play (or cycle 100% / 75% / 50%), then pick what it means!
-              </p>
-            )}
+            ) : null}
 
-            <div className="mt-5 grid grid-cols-1 gap-2.5">
-              {step.options.map((opt) => {
+            <div className="mt-3.5 grid grid-cols-1 gap-2">
+              {step.options.map((opt, optIdx) => {
                 const isSelected = selectedOptionId === opt.id;
                 const isRight = opt.id === step.word.id;
                 let style =
@@ -1005,9 +1100,12 @@ export function DictationSession({ level }: { level: number }) {
                         });
                       }
                     }}
-                    className={`flex min-h-[56px] w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left transition active:scale-[0.99] ${style}`}
+                    className={`flex min-h-[48px] w-full items-center gap-3 rounded-2xl border-2 px-3.5 py-2.5 text-left transition active:scale-[0.99] ${style}`}
                   >
-                    <span className="text-2xl" aria-hidden="true">
+                    <span className="hidden h-6 w-6 shrink-0 items-center justify-center rounded-md border border-stone-300 bg-white text-[11px] font-bold text-stone-400 sm:inline-flex dark:border-slate-600 dark:bg-slate-900">
+                      {optIdx + 1}
+                    </span>
+                    <span className="text-xl" aria-hidden="true">
                       {opt.emoji}
                     </span>
                     <div className="min-w-0 flex-1">
@@ -1030,7 +1128,7 @@ export function DictationSession({ level }: { level: number }) {
         {step.kind === "pick-cantonese" ? (
           <div>
             {step.isRetry ? (
-              <div className="mb-2 text-center">
+              <div className="mb-1.5 text-center">
                 <span
                   data-testid="retry-badge"
                   className="inline-block rounded-full bg-amber-100 px-3 py-0.5 text-[11px] font-extrabold text-amber-900 dark:bg-amber-950 dark:text-amber-200"
@@ -1042,22 +1140,22 @@ export function DictationSession({ level }: { level: number }) {
             <p className="text-center text-xs font-extrabold uppercase tracking-wider text-teal-600 dark:text-teal-400">
               💬 How Do You Say This?
             </p>
-            <div className="mt-3 text-center">
-              <span className="text-4xl" aria-hidden="true">
+            <div className="mt-2 text-center">
+              <span className="text-3xl" aria-hidden="true">
                 {step.word.emoji}
               </span>
-              <h2 className="mt-1.5 text-xl font-black text-stone-900 dark:text-stone-100">
+              <h2 className="mt-1 text-lg font-black text-stone-900 sm:text-xl dark:text-stone-100">
                 &ldquo;{step.word.english}&rdquo;
               </h2>
               {step.word.literal ? (
-                <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400">
+                <p className="mt-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
                   Literally: &ldquo;{step.word.literal}&rdquo;
                 </p>
               ) : null}
             </div>
 
-            <div className="mt-5 grid grid-cols-1 gap-2.5">
-              {step.options.map((opt) => {
+            <div className="mt-3.5 grid grid-cols-1 gap-2">
+              {step.options.map((opt, optIdx) => {
                 const isSelected = selectedOptionId === opt.id;
                 const isRight = opt.id === step.word.id;
                 let style =
@@ -1098,30 +1196,35 @@ export function DictationSession({ level }: { level: number }) {
                         });
                       }
                     }}
-                    className={`flex min-h-[60px] w-full flex-col items-start justify-center gap-1 rounded-2xl border-2 px-4 py-3 text-left transition active:scale-[0.99] ${style}`}
+                    className={`flex min-h-[50px] w-full items-center gap-3 rounded-2xl border-2 px-3.5 py-2.5 text-left transition active:scale-[0.99] ${style}`}
                   >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="flex flex-wrap gap-1 text-sm">
-                        {parseJyutping(opt.jyutping).map((syl, pos) => (
-                          <JyutpingSyllable
-                            key={`${opt.id}-${pos}`}
-                            syllable={syl}
-                            showGlyph={false}
-                          />
-                        ))}
-                      </span>
-                      <span className="font-han text-base text-stone-400 dark:text-stone-500">
-                        {opt.traditional}
-                      </span>
+                    <span className="hidden h-6 w-6 shrink-0 items-center justify-center rounded-md border border-stone-300 bg-white text-[11px] font-bold text-stone-400 sm:inline-flex dark:border-slate-600 dark:bg-slate-900">
+                      {optIdx + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="flex flex-wrap gap-1 text-sm">
+                          {parseJyutping(opt.jyutping).map((syl, pos) => (
+                            <JyutpingSyllable
+                              key={`${opt.id}-${pos}`}
+                              syllable={syl}
+                              showGlyph={false}
+                            />
+                          ))}
+                        </span>
+                        <span className="font-han text-base text-stone-400 dark:text-stone-500">
+                          {opt.traditional}
+                        </span>
+                      </div>
+                      {feedback ? (
+                        <span
+                          data-testid={`option-english-${opt.id}`}
+                          className="mt-0.5 block text-xs font-semibold text-stone-600 dark:text-stone-300"
+                        >
+                          {opt.emoji} {opt.english}
+                        </span>
+                      ) : null}
                     </div>
-                    {feedback ? (
-                      <span
-                        data-testid={`option-english-${opt.id}`}
-                        className="text-xs font-semibold text-stone-600 dark:text-stone-300"
-                      >
-                        {opt.emoji} {opt.english}
-                      </span>
-                    ) : null}
                   </button>
                 );
               })}
@@ -1135,18 +1238,15 @@ export function DictationSession({ level }: { level: number }) {
             <p className="text-center text-xs font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400">
               🧩 Match the Pairs
             </p>
-            <p className="mt-1 text-center text-xs text-stone-500 dark:text-stone-400">
-              Tap a Cantonese card (it speaks!) and match it with its English meaning.
-            </p>
 
-            <div className="mt-4 mb-1.5 grid grid-cols-2 gap-2.5 px-1 text-[11px] font-extrabold uppercase tracking-wider text-stone-400 dark:text-stone-500">
+            <div className="mt-2.5 mb-1.5 grid grid-cols-2 gap-2 px-1 text-[11px] font-extrabold uppercase tracking-wider text-stone-400 dark:text-stone-500">
               <span>🔊 Cantonese</span>
               <span>Meaning</span>
             </div>
 
             <div
               data-testid="match-pairs-grid"
-              className="grid grid-cols-2 auto-rows-fr gap-2.5"
+              className="grid grid-cols-2 auto-rows-fr gap-2"
             >
               {step.leftOrder.map((leftWord, rowIndex) => {
                 const rightWord = step.rightOrder[rowIndex];
@@ -1171,7 +1271,7 @@ export function DictationSession({ level }: { level: number }) {
                           attemptMatch(leftWord.id, selectedRightId, step.words);
                         }
                       }}
-                      className={`relative flex h-full min-h-[76px] w-full flex-col items-center justify-center rounded-2xl border-2 px-3 py-2.5 text-center transition active:scale-[0.98] ${
+                      className={`relative flex h-full min-h-[64px] w-full flex-col items-center justify-center rounded-2xl border-2 px-2.5 py-2 text-center transition active:scale-[0.98] ${
                         leftMatched
                           ? "border-emerald-300 bg-emerald-50 text-emerald-700 opacity-65 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
                           : leftWrong
@@ -1214,7 +1314,7 @@ export function DictationSession({ level }: { level: number }) {
                             attemptMatch(selectedLeftId, rightWord.id, step.words);
                           }
                         }}
-                        className={`relative flex h-full min-h-[76px] w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 px-3 py-2.5 text-center text-xs font-bold transition active:scale-[0.98] sm:flex-row sm:gap-2 ${
+                        className={`relative flex h-full min-h-[64px] w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 px-2.5 py-2 text-center text-xs font-bold transition active:scale-[0.98] sm:flex-row sm:gap-2 ${
                           rightMatched
                             ? "border-emerald-300 bg-emerald-50 text-emerald-700 opacity-65 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
                             : rightWrong
@@ -1449,7 +1549,7 @@ export function DictationSession({ level }: { level: number }) {
               How do you reply?
             </p>
             <div className="mt-2 space-y-2">
-              {step.dialogue.options.map((opt) => {
+              {step.dialogue.options.map((opt, optIdx) => {
                 const isSelected = selectedOptionId === opt.id;
                 const isRight = opt.id === step.dialogue.correctOptionId;
                 let style =
@@ -1478,17 +1578,22 @@ export function DictationSession({ level }: { level: number }) {
                         recordOutcome("incorrect", "Not quite for this moment!", opt.explanation);
                       }
                     }}
-                    className={`w-full rounded-2xl border-2 px-4 py-3 text-left transition active:scale-[0.99] ${style}`}
+                    className={`flex w-full items-center gap-3 rounded-2xl border-2 px-3.5 py-2.5 text-left transition active:scale-[0.99] ${style}`}
                   >
-                    <p className="text-sm font-extrabold text-stone-900 dark:text-stone-100">
-                      {opt.jyutping}
-                    </p>
-                    <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
-                      <span className="font-han">{opt.traditional}</span> ·{" "}
-                      <span className="font-semibold text-stone-700 dark:text-stone-300">
-                        {opt.english}
-                      </span>
-                    </p>
+                    <span className="hidden h-6 w-6 shrink-0 items-center justify-center rounded-md border border-stone-300 bg-white text-[11px] font-bold text-stone-400 sm:inline-flex dark:border-slate-600 dark:bg-slate-900">
+                      {optIdx + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-extrabold text-stone-900 dark:text-stone-100">
+                        {opt.jyutping}
+                      </p>
+                      <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
+                        <span className="font-han">{opt.traditional}</span> ·{" "}
+                        <span className="font-semibold text-stone-700 dark:text-stone-300">
+                          {opt.english}
+                        </span>
+                      </p>
+                    </div>
                   </button>
                 );
               })}
@@ -1649,7 +1754,7 @@ export function DictationSession({ level }: { level: number }) {
                   data-testid="speak-mic-btn"
                   onClick={() => startMicForWord(step.word)}
                   disabled={feedback !== null}
-                  className={`mx-auto flex h-20 w-20 items-center justify-center rounded-full border-4 text-3xl transition active:scale-95 disabled:opacity-50 ${
+                  className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full border-4 text-2xl transition active:scale-95 disabled:opacity-50 ${
                     listening
                       ? "animate-pulse border-rose-500 bg-rose-100 dark:bg-rose-950"
                       : "border-rose-300 bg-rose-50 hover:border-rose-500 dark:border-rose-800 dark:bg-rose-950/40"
@@ -1715,14 +1820,14 @@ export function DictationSession({ level }: { level: number }) {
             <p className="text-center text-xs font-extrabold uppercase tracking-wider text-stone-500 dark:text-stone-400">
               ⌨️ Dictation Challenge
             </p>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
                 data-testid="play-audio-btn"
                 onClick={() => void playClip(step.word.id, step.word.traditional)}
                 disabled={playing}
                 aria-label="Play audio"
-                className="flex h-20 w-20 items-center justify-center rounded-full border-b-4 border-rose-700 bg-rose-600 text-3xl text-white transition active:translate-y-0.5 active:border-b-0 disabled:opacity-60"
+                className="flex h-16 w-16 items-center justify-center rounded-full border-b-4 border-rose-700 bg-rose-600 text-2xl text-white transition active:translate-y-0.5 active:border-b-0 disabled:opacity-60"
               >
                 {playing ? "🔊" : "▶"}
               </button>
@@ -1800,181 +1905,18 @@ export function DictationSession({ level }: { level: number }) {
         ) : null}
       </div>
 
-      {/* Feedback Banner */}
-      {feedback ? (
-        <div
-          data-testid="step-feedback"
-          data-verdict={feedback.verdict}
-          className={`animate-pop mt-4 rounded-3xl border-2 p-5 ${VERDICT_STYLE[feedback.verdict]}`}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-black text-stone-900 dark:text-stone-100">
-              {feedback.headline}
-            </h3>
-            {feedback.xpGained > 0 ? (
-              <span className="rounded-full bg-amber-200/90 px-2.5 py-0.5 text-xs font-extrabold text-amber-900 dark:bg-amber-900 dark:text-amber-200">
-                +{feedback.xpGained} XP
-              </span>
-            ) : null}
-          </div>
-          <p className="mt-1 text-xs leading-relaxed text-stone-700 dark:text-stone-300">
-            {feedback.detail}
-          </p>
-
-          {feedback.coachingTip ? (
-            <p
-              data-testid="coaching-tip"
-              className="mt-2 rounded-xl bg-white/75 px-3 py-2 text-xs font-medium leading-relaxed text-stone-800 dark:bg-slate-900/70 dark:text-stone-200"
-            >
-              💡 {feedback.coachingTip}
-            </p>
-          ) : null}
-
-          {feedback.confusedWord && feedback.revealWord ? (
-            <div
-              data-testid="ab-phrase-contrast"
-              className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2"
-            >
-              <button
-                type="button"
-                onClick={() =>
-                  void playClip(feedback.confusedWord!.id, feedback.confusedWord!.traditional)
-                }
-                className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-rose-300 bg-white/90 px-3 py-2 text-left text-xs transition hover:bg-rose-50 dark:border-rose-800 dark:bg-slate-900"
-              >
-                <span className="min-w-0 truncate">
-                  <span className="block text-[10px] font-bold uppercase text-rose-600 dark:text-rose-400">
-                    You picked
-                  </span>
-                  <span className="font-bold text-stone-900 dark:text-stone-100">
-                    {feedback.confusedWord.jyutping}
-                  </span>{" "}
-                  <span className="text-stone-500">({feedback.confusedWord.english})</span>
-                </span>
-                <span className="shrink-0">🔊</span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
-                  void playClip(feedback.revealWord!.id, feedback.revealWord!.traditional)
-                }
-                className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-emerald-400 bg-white/90 px-3 py-2 text-left text-xs transition hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900"
-              >
-                <span className="min-w-0 truncate">
-                  <span className="block text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">
-                    Correct phrase
-                  </span>
-                  <span className="font-bold text-stone-900 dark:text-stone-100">
-                    {feedback.revealWord.jyutping}
-                  </span>{" "}
-                  <span className="text-stone-500">({feedback.revealWord.english})</span>
-                </span>
-                <span className="shrink-0">🔊</span>
-              </button>
-            </div>
-          ) : null}
-
-          {feedback.toneContrast ? (
-            <div
-              data-testid="ab-tone-contrast"
-              className="mt-2.5 grid grid-cols-2 gap-2"
-            >
-              <button
-                type="button"
-                onClick={() => void playToneExample(feedback.toneContrast!.guessed)}
-                className="flex min-h-[44px] items-center justify-between gap-1.5 rounded-xl border border-rose-300 bg-white/90 px-3 py-2 text-left text-xs font-bold text-stone-800 hover:bg-rose-50 dark:border-rose-800 dark:bg-slate-900 dark:text-stone-200"
-              >
-                <span>
-                  Tone {feedback.toneContrast.guessed}{" "}
-                  {TONE_INFO[feedback.toneContrast.guessed].arrow}
-                  <span className="block text-[10px] font-normal text-stone-500">
-                    You guessed ({TONE_INFO[feedback.toneContrast.guessed].contour})
-                  </span>
-                </span>
-                <span>🔊</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => void playToneExample(feedback.toneContrast!.actual)}
-                className="flex min-h-[44px] items-center justify-between gap-1.5 rounded-xl border border-emerald-400 bg-white/90 px-3 py-2 text-left text-xs font-bold text-stone-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-stone-200"
-              >
-                <span>
-                  Tone {feedback.toneContrast.actual}{" "}
-                  {TONE_INFO[feedback.toneContrast.actual].arrow}
-                  <span className="block text-[10px] font-normal text-stone-500">
-                    Actual ({TONE_INFO[feedback.toneContrast.actual].contour})
-                  </span>
-                </span>
-                <span>🔊</span>
-              </button>
-            </div>
-          ) : null}
-
-          {feedback.queuedRetry ? (
-            <p
-              data-testid="queued-retry-notice"
-              className="mt-2 text-xs font-bold text-amber-800 dark:text-amber-300"
-            >
-              🔁 Coming back at the end of this round so you can lock it in!
-            </p>
-          ) : null}
-
-          {feedback.revealWord ? (
-            <div className="mt-3.5 rounded-2xl bg-white/80 p-3 text-center dark:bg-slate-900/70">
-              <div className="flex flex-wrap justify-center gap-1.5 text-base">
-                {parseJyutping(feedback.revealWord.jyutping).map((syl, pos) => (
-                  <JyutpingSyllable
-                    key={`rev-${pos}`}
-                    syllable={syl}
-                    flagged={feedback.toneErrors?.includes(pos)}
-                  />
-                ))}
-              </div>
-              <p className="mt-1.5 font-han text-xl text-stone-500 dark:text-stone-400">
-                {feedback.revealWord.traditional}
-              </p>
-              <p className="mt-0.5 text-xs font-semibold text-stone-600 dark:text-stone-400">
-                {feedback.revealWord.emoji} {feedback.revealWord.english}
-              </p>
-              {feedback.revealWord.tip ? (
-                <p className="mt-1.5 text-[11px] text-stone-500 dark:text-stone-400">
-                  💡 {feedback.revealWord.tip}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-
-          {feedback.heard ? (
-            <p className="mt-2 text-center text-xs text-stone-500 dark:text-stone-400">
-              Heard: <span className="font-han">{feedback.heard}</span>
-              {feedback.heardJyutping ? ` · ${feedback.heardJyutping}` : ""}
-            </p>
-          ) : null}
-
-          <button
-            type="button"
-            data-testid="next-step-btn"
-            onClick={advance}
-            className="mt-4 min-h-[48px] w-full rounded-2xl border-b-4 border-stone-950 bg-stone-900 px-4 py-3 text-sm font-extrabold text-white transition hover:bg-stone-800 active:translate-y-0.5 active:border-b-0 dark:border-stone-300 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-white"
-          >
-            {index + 1 >= steps.length ? "Finish Round 🎉" : "Continue →"}
-          </button>
-        </div>
-      ) : null}
-
-      <div className="mt-5">
-        {step.kind === "tone-quiz" || showToneRef ? (
+      {/* Collapsible 6-Tone Reference (keeps every exercise compact on one screen) */}
+      <div className="mt-3">
+        {showToneRef ? (
           <div>
-            {step.kind !== "tone-quiz" ? (
-              <button
-                type="button"
-                data-testid="session-tone-toggle"
-                onClick={() => setShowToneRef(false)}
-                className="mb-2 text-xs font-bold text-stone-500 hover:text-stone-800 dark:text-stone-400"
-              >
-                Hide 6-tone reference ▴
-              </button>
-            ) : null}
+            <button
+              type="button"
+              data-testid="session-tone-toggle"
+              onClick={() => setShowToneRef(false)}
+              className="mb-2 text-xs font-bold text-stone-500 hover:text-stone-800 dark:text-stone-400"
+            >
+              Hide 6-tone reference ▴
+            </button>
             <ToneLegend />
           </div>
         ) : (
@@ -1982,13 +1924,204 @@ export function DictationSession({ level }: { level: number }) {
             type="button"
             data-testid="session-tone-toggle"
             onClick={() => setShowToneRef(true)}
-            className="flex min-h-[42px] w-full items-center justify-between rounded-2xl border border-stone-200 bg-white/80 px-4 py-2 text-xs font-bold text-stone-500 transition hover:border-amber-300 hover:text-stone-800 dark:border-slate-800 dark:bg-slate-900 dark:text-stone-400"
+            className="flex min-h-[40px] w-full items-center justify-between rounded-2xl border border-stone-200 bg-white/80 px-4 py-1.5 text-xs font-bold text-stone-500 transition hover:border-amber-300 hover:text-stone-800 dark:border-slate-800 dark:bg-slate-900 dark:text-stone-400"
           >
             <span>🎵 6 Cantonese Tones Reference</span>
             <span>Show ▾</span>
           </button>
         )}
       </div>
+
+      {/* Zero-Scroll Sticky Bottom Feedback Dock */}
+      {feedback ? (
+        <div
+          data-testid="step-feedback"
+          data-verdict={feedback.verdict}
+          className={`animate-slide-up fixed inset-x-0 bottom-0 z-30 border-t-2 shadow-[0_-8px_28px_rgba(0,0,0,0.12)] backdrop-blur-md ${VERDICT_DOCK_STYLE[feedback.verdict]}`}
+        >
+          <div className="mx-auto w-full max-w-2xl px-4 pt-3 pb-[calc(0.85rem+env(safe-area-inset-bottom))]">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <h3 className="truncate text-sm font-black text-stone-900 dark:text-stone-100">
+                  {feedback.headline}
+                </h3>
+                {feedback.xpGained > 0 ? (
+                  <span className="shrink-0 rounded-full bg-amber-200/90 px-2 py-0.5 text-[11px] font-extrabold text-amber-900 dark:bg-amber-900 dark:text-amber-200">
+                    +{feedback.xpGained} XP
+                  </span>
+                ) : null}
+              </div>
+
+              {feedback.revealWord ? (
+                <button
+                  type="button"
+                  onClick={() =>
+                    void playClip(feedback.revealWord!.id, feedback.revealWord!.traditional)
+                  }
+                  aria-label={`Replay ${feedback.revealWord.english}`}
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-stone-200/80 bg-white/90 text-xs shadow-sm transition hover:bg-white active:scale-95 dark:border-slate-700 dark:bg-slate-900"
+                >
+                  🔊
+                </button>
+              ) : null}
+            </div>
+
+            {/* Compact, bounded details so Continue stays pinned on screen without scrolling */}
+            <div className="mt-1.5 max-h-[30vh] space-y-2 overflow-y-auto">
+              {feedback.verdict === "correct" && feedback.revealWord ? (
+                <p className="text-xs font-semibold text-stone-700 dark:text-stone-200">
+                  <span className="font-extrabold text-stone-900 dark:text-stone-100">
+                    {feedback.revealWord.jyutping}
+                  </span>{" "}
+                  <span className="font-han text-stone-500 dark:text-stone-400">
+                    {feedback.revealWord.traditional}
+                  </span>{" "}
+                  — {feedback.revealWord.english}
+                </p>
+              ) : (
+                <>
+                  <p className="text-xs leading-snug text-stone-700 dark:text-stone-300">
+                    {feedback.detail}
+                  </p>
+
+                  {feedback.revealWord ? (
+                    <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-white/80 px-2.5 py-1.5 text-xs dark:bg-slate-900/75">
+                      <span className="flex flex-wrap gap-1">
+                        {parseJyutping(feedback.revealWord.jyutping).map((syl, pos) => (
+                          <JyutpingSyllable
+                            key={`rev-${pos}`}
+                            syllable={syl}
+                            showGlyph={false}
+                            flagged={feedback.toneErrors?.includes(pos)}
+                          />
+                        ))}
+                      </span>
+                      <span className="font-han text-stone-500 dark:text-stone-400">
+                        {feedback.revealWord.traditional}
+                      </span>
+                      <span className="font-bold text-stone-700 dark:text-stone-200">
+                        — {feedback.revealWord.english}
+                      </span>
+                    </div>
+                  ) : null}
+
+                  {feedback.coachingTip ? (
+                    <p
+                      data-testid="coaching-tip"
+                      className="rounded-xl bg-white/75 px-2.5 py-1.5 text-[11px] font-medium leading-snug text-stone-800 dark:bg-slate-900/70 dark:text-stone-200"
+                    >
+                      💡 {feedback.coachingTip}
+                    </p>
+                  ) : null}
+
+                  {feedback.confusedWord && feedback.revealWord ? (
+                    <div
+                      data-testid="ab-phrase-contrast"
+                      className="grid grid-cols-2 gap-1.5"
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void playClip(
+                            feedback.confusedWord!.id,
+                            feedback.confusedWord!.traditional
+                          )
+                        }
+                        className="flex min-h-[40px] items-center justify-between gap-1.5 rounded-xl border border-rose-300 bg-white/90 px-2.5 py-1.5 text-left text-[11px] transition hover:bg-rose-50 dark:border-rose-800 dark:bg-slate-900"
+                      >
+                        <span className="min-w-0 truncate">
+                          <span className="block text-[9px] font-bold uppercase text-rose-600 dark:text-rose-400">
+                            You picked
+                          </span>
+                          <span className="font-bold text-stone-900 dark:text-stone-100">
+                            {feedback.confusedWord.jyutping}
+                          </span>
+                        </span>
+                        <span className="shrink-0">🔊</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void playClip(feedback.revealWord!.id, feedback.revealWord!.traditional)
+                        }
+                        className="flex min-h-[40px] items-center justify-between gap-1.5 rounded-xl border border-emerald-400 bg-white/90 px-2.5 py-1.5 text-left text-[11px] transition hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900"
+                      >
+                        <span className="min-w-0 truncate">
+                          <span className="block text-[9px] font-bold uppercase text-emerald-700 dark:text-emerald-400">
+                            Correct
+                          </span>
+                          <span className="font-bold text-stone-900 dark:text-stone-100">
+                            {feedback.revealWord.jyutping}
+                          </span>
+                        </span>
+                        <span className="shrink-0">🔊</span>
+                      </button>
+                    </div>
+                  ) : null}
+
+                  {feedback.toneContrast ? (
+                    <div
+                      data-testid="ab-tone-contrast"
+                      className="grid grid-cols-2 gap-1.5"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => void playToneExample(feedback.toneContrast!.guessed)}
+                        className="flex min-h-[40px] items-center justify-between gap-1 rounded-xl border border-rose-300 bg-white/90 px-2.5 py-1.5 text-left text-[11px] font-bold text-stone-800 hover:bg-rose-50 dark:border-rose-800 dark:bg-slate-900 dark:text-stone-200"
+                      >
+                        <span className="truncate">
+                          Tone {feedback.toneContrast.guessed}{" "}
+                          {TONE_INFO[feedback.toneContrast.guessed].arrow} (guessed)
+                        </span>
+                        <span className="shrink-0">🔊</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void playToneExample(feedback.toneContrast!.actual)}
+                        className="flex min-h-[40px] items-center justify-between gap-1 rounded-xl border border-emerald-400 bg-white/90 px-2.5 py-1.5 text-left text-[11px] font-bold text-stone-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-stone-200"
+                      >
+                        <span className="truncate">
+                          Tone {feedback.toneContrast.actual}{" "}
+                          {TONE_INFO[feedback.toneContrast.actual].arrow} (actual)
+                        </span>
+                        <span className="shrink-0">🔊</span>
+                      </button>
+                    </div>
+                  ) : null}
+
+                  {feedback.queuedRetry ? (
+                    <p
+                      data-testid="queued-retry-notice"
+                      className="text-[11px] font-bold text-amber-800 dark:text-amber-300"
+                    >
+                      🔁 Coming back at the end of this round so you can lock it in!
+                    </p>
+                  ) : null}
+
+                  {feedback.heard ? (
+                    <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                      Heard: <span className="font-han">{feedback.heard}</span>
+                      {feedback.heardJyutping ? ` · ${feedback.heardJyutping}` : ""}
+                    </p>
+                  ) : null}
+                </>
+              )}
+            </div>
+
+            <button
+              type="button"
+              data-testid="next-step-btn"
+              onClick={advance}
+              className={`mt-2.5 min-h-[48px] w-full rounded-2xl border-b-4 px-4 py-2.5 text-sm font-extrabold transition active:translate-y-0.5 active:border-b-0 ${VERDICT_BTN_STYLE[feedback.verdict]}`}
+            >
+              {index + 1 >= steps.length ? "Finish Round 🎉" : "Continue →"}{" "}
+              <span className="ml-1 hidden rounded bg-white/20 px-1.5 py-0.5 text-[10px] font-bold sm:inline">
+                Enter ↵
+              </span>
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

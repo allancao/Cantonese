@@ -1,8 +1,15 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 export function Footer() {
+  const pathname = usePathname();
+  // Hide footer during active learning sessions to keep the viewport focused and scroll-free.
+  if (pathname?.includes("/session")) return null;
+
   return (
-    <footer className="mt-12 border-t border-stone-200/80 pt-6 text-xs leading-relaxed text-stone-500 dark:border-slate-800 dark:text-stone-400">
+    <footer className="mt-10 border-t border-stone-200/80 pt-5 text-xs leading-relaxed text-stone-500 dark:border-slate-800 dark:text-stone-400">
       <p>
         Built for English-speaking kids &amp; adults learning real Hong Kong Cantonese.
         Dictionary &amp; reading reference grounded in{" "}

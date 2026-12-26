@@ -10,6 +10,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
+  viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#FFFBF5" },
     { media: "(prefers-color-scheme: dark)", color: "#0B1120" },
@@ -21,7 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body className="min-h-screen bg-[#FFFBF5] font-sans text-stone-900 antialiased dark:bg-[#0B1120] dark:text-stone-100">
         <SyncInit />
-        <div className="mx-auto w-full max-w-2xl px-4 py-5 sm:py-8">
+        <div className="mx-auto w-full max-w-2xl px-4 py-3 sm:py-6">
           {children}
           <Footer />
         </div>
