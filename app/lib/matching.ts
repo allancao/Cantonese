@@ -45,7 +45,7 @@ function splitToken(token: string): { base: string; tone: Tone | null } {
 }
 
 function stripHanPunctuation(input: string): string {
-  return input.replace(/[\s　-〿＀-￯]/g, "");
+  return input.replace(/[\s　-〿＀-￯.,!?;:'"()\-–—]/g, "");
 }
 
 /** A different vocabulary word that sounds the same, ignoring tones. */
@@ -131,6 +131,7 @@ function gradeSingleTranscript(transcript: string, target: VocabWord): MatchResu
   characters.forEach((character, index) => {
     const options = readingsFor(character);
     const want = wanted[index];
+    if (!want) return;
     const exact = options.find((reading) => reading === want.text);
     if (exact) {
       spoken.push(exact);

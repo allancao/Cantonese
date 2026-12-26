@@ -116,8 +116,14 @@ function extractAlternatives(event: ResultEventLike): {
   let primary = "";
   const altSet = new Set<string>();
 
-  for (let i = 0; i < event.results.length; i += 1) {
-    const result = event.results[i];
+  const results = event?.results;
+  if (!results || typeof results.length !== "number") {
+    return { isFinal: false, primary: "", alternatives: [] };
+  }
+
+  for (let i = 0; i < results.length; i += 1) {
+    const result = results[i];
+    if (!result) continue;
     if (result.isFinal) isFinal = true;
     const first = result[0]?.transcript ?? "";
     primary += first;
@@ -141,7 +147,7 @@ function extractAlternatives(event: ResultEventLike): {
 
 export function startListening(
   callbacks: ListenCallbacks,
-  options?: { silenceMs?: number; timeoutMs?: number }
+  options?: { silenceMs?: number; timeoutMs?: number; retryDelayMs?: number }
 ): RecognitionHandle | null {
   const Recognition = getRecognitionConstructor();
   if (!Recognition) {
@@ -149,11 +155,16 @@ export function startListening(
     return null;
   }
 
-  liveRecognition?.abort();
+  try {
+    liveRecognition?.abort();
+  } catch {
+    // Ignore InvalidStateError from a stale Safari/WebKit recognition handle
+  }
   liveRecognition = null;
 
   const silenceMs = options?.silenceMs ?? SILENCE_FINALIZE_MS;
   const timeoutMs = options?.timeoutMs ?? NO_RESPONSE_MS;
+  const retryDelayMs = options?.retryDelayMs ?? 120;
 
   let active: RecognitionLike | null = null;
   let languageIndex = 0;
@@ -163,6 +174,7 @@ export function startListening(
   let watchdog: ReturnType<typeof setTimeout> | undefined;
   let silenceTimer: ReturnType<typeof setTimeout> | undefined;
   let stopTimer: ReturnType<typeof setTimeout> | undefined;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
   let lastInterim = "";
   let lastAlternatives: string[] = [];
@@ -171,9 +183,11 @@ export function startListening(
     if (watchdog !== undefined) clearTimeout(watchdog);
     if (silenceTimer !== undefined) clearTimeout(silenceTimer);
     if (stopTimer !== undefined) clearTimeout(stopTimer);
+    if (retryTimer !== undefined) clearTimeout(retryTimer);
     watchdog = undefined;
     silenceTimer = undefined;
     stopTimer = undefined;
+    retryTimer = undefined;
   }
 
   function teardown() {
@@ -210,7 +224,16 @@ export function startListening(
   }
 
   function run() {
-    const recognition = new Recognition!();
+    if (settled || cancelled) return;
+
+    let recognition: RecognitionLike;
+    try {
+      recognition = new Recognition!();
+    } catch (error) {
+      settleError("unknown", `ctor-threw: ${(error as Error).name}`);
+      return;
+    }
+
     active = recognition;
     liveRecognition = recognition;
     started = false;
@@ -233,41 +256,53 @@ export function startListening(
       started = true;
     };
 
-    recognition.lang = LANGUAGES[languageIndex];
-    recognition.continuous = false;
-    recognition.interimResults = true;
-    recognition.maxAlternatives = 3;
+    try {
+      recognition.lang = LANGUAGES[languageIndex];
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 3;
+    } catch {
+      // Some mobile browsers ignore or disallow setting optional recognition fields
+    }
 
     recognition.onresult = (event) => {
       if (active !== recognition || settled || cancelled) return;
-      const { isFinal, primary, alternatives } = extractAlternatives(event);
+      try {
+        const { isFinal, primary, alternatives } = extractAlternatives(event);
 
-      if (primary) {
-        lastInterim = primary;
-        lastAlternatives = alternatives;
-        callbacks.onInterim?.(lastInterim);
-      }
+        if (primary) {
+          lastInterim = primary;
+          lastAlternatives = alternatives;
+          callbacks.onInterim?.(lastInterim);
+        }
 
-      if (isFinal) {
-        settleResult(primary || lastInterim, alternatives.length > 0 ? alternatives : lastAlternatives);
-        return;
-      }
+        if (isFinal) {
+          settleResult(
+            primary || lastInterim,
+            alternatives.length > 0 ? alternatives : lastAlternatives
+          );
+          return;
+        }
 
-      // Reset silence auto-finalize timer whenever new speech arrives
-      if (lastInterim) {
-        if (silenceTimer !== undefined) clearTimeout(silenceTimer);
-        silenceTimer = setTimeout(() => {
-          if (active !== recognition || settled || cancelled) return;
-          settleResult(lastInterim, lastAlternatives);
-        }, silenceMs);
+        // Reset silence auto-finalize timer whenever new speech arrives
+        if (lastInterim) {
+          if (silenceTimer !== undefined) clearTimeout(silenceTimer);
+          silenceTimer = setTimeout(() => {
+            if (active !== recognition || settled || cancelled) return;
+            settleResult(lastInterim, lastAlternatives);
+          }, silenceMs);
+        }
+      } catch (error) {
+        settleError("unknown", `onresult-threw: ${(error as Error).name}`);
       }
     };
 
     recognition.onerror = (event) => {
       if (active !== recognition || settled || cancelled) return;
+      const code = event?.error ?? "unknown";
 
       const retryable =
-        event.error === "language-not-supported" || event.error === "service-not-allowed";
+        code === "language-not-supported" || code === "service-not-allowed";
       if (retryable && languageIndex + 1 < LANGUAGES.length) {
         languageIndex += 1;
         // Detach this attempt BEFORE aborting so its delayed onend is ignored!
@@ -278,16 +313,23 @@ export function startListening(
         } catch {
           // Ignore abort errors
         }
-        run();
+        // Brief pause lets iOS Safari release AVAudioSession before starting zh-HK
+        if (retryDelayMs <= 0) {
+          run();
+        } else {
+          retryTimer = setTimeout(() => {
+            if (!settled && !cancelled) run();
+          }, retryDelayMs);
+        }
         return;
       }
 
-      if (event.error === "aborted") return;
+      if (code === "aborted") return;
       if (lastInterim) {
         settleResult(lastInterim, lastAlternatives);
         return;
       }
-      settleError(mapError(event.error), event.error);
+      settleError(mapError(code), code);
     };
 
     recognition.onend = () => {

@@ -31,22 +31,30 @@ function waitForVoices(timeoutMs = 1000): Promise<void> {
 }
 
 export function isSpeechAvailable(): boolean {
-  return typeof window !== "undefined" && "speechSynthesis" in window;
+  return (
+    typeof window !== "undefined" &&
+    "speechSynthesis" in window &&
+    typeof SpeechSynthesisUtterance !== "undefined"
+  );
 }
 
 /** Returns false when no Cantonese voice is installed, so the caller can degrade. */
 export async function speakCantonese(text: string, rate = 1): Promise<boolean> {
   if (!isSpeechAvailable()) return false;
-  await waitForVoices();
-  const voice = cantoneseVoice();
-  if (!voice) return false;
+  try {
+    await waitForVoices();
+    const voice = cantoneseVoice();
+    if (!voice) return false;
 
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.voice = voice;
-  utterance.lang = voice.lang;
-  // Already slower than conversational; the preference scales it further (100%, 75%, 50%).
-  utterance.rate = Math.max(0.4, 0.85 * rate);
-  window.speechSynthesis.speak(utterance);
-  return true;
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.voice = voice;
+    utterance.lang = voice.lang;
+    // Already slower than conversational; the preference scales it further (100%, 75%, 50%).
+    utterance.rate = Math.max(0.4, 0.85 * rate);
+    window.speechSynthesis.speak(utterance);
+    return true;
+  } catch {
+    return false;
+  }
 }

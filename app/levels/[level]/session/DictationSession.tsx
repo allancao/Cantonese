@@ -301,11 +301,16 @@ export function DictationSession({ level }: { level: number }) {
   const playClip = useCallback(
     async (clipId: string, fallbackText: string, overrideRate?: PlaybackSpeed) => {
       setPlaying(true);
-      await playAudioById(clipId, fallbackText, {
-        onUnrecoverable: () => setTextOnly(true),
-        rate: overrideRate ?? speedRef.current,
-      });
-      setPlaying(false);
+      try {
+        await playAudioById(clipId, fallbackText, {
+          onUnrecoverable: () => setTextOnly(true),
+          rate: overrideRate ?? speedRef.current,
+        });
+      } catch {
+        setTextOnly(true);
+      } finally {
+        setPlaying(false);
+      }
     },
     []
   );
@@ -352,7 +357,7 @@ export function DictationSession({ level }: { level: number }) {
 
       const baseXp =
         verdict === "correct" ? XP_PER_CORRECT : verdict === "partial" ? XP_PER_PARTIAL : 0;
-      const xpGained = Math.round(baseXp * DIFFICULTY_INFO[difficulty].xpMultiplier);
+      const xpGained = Math.round(baseXp * (DIFFICULTY_INFO[difficulty]?.xpMultiplier ?? 1));
 
       let queuedRetry = false;
 
@@ -547,7 +552,11 @@ export function DictationSession({ level }: { level: number }) {
     }
     setIndex(nextIdx);
     if (typeof window !== "undefined") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      try {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch {
+        window.scrollTo(0, 0);
+      }
     }
   }, [index, isCert, level, missedWordIds, mistakeNotes, sessionXp, steps, tally]);
 
@@ -696,17 +705,21 @@ export function DictationSession({ level }: { level: number }) {
         setListening(false);
         setInterim("");
         setAnswer(transcript);
-        const graded = gradePronunciation(transcript, word, alternatives);
-        const diagnostic =
-          graded.verdict !== "correct"
-            ? diagnoseProductionMistake(word, "speak", graded.detail, graded.toneErrors)
-            : undefined;
-        recordOutcome(
-          graded.verdict,
-          "Sounds awesome! 🎤",
-          graded.detail,
-          { word, extra: graded, diagnostic }
-        );
+        try {
+          const graded = gradePronunciation(transcript, word, alternatives);
+          const diagnostic =
+            graded.verdict !== "correct"
+              ? diagnoseProductionMistake(word, "speak", graded.detail, graded.toneErrors)
+              : undefined;
+          recordOutcome(graded.verdict, "Sounds awesome! 🎤", graded.detail, {
+            word,
+            extra: graded,
+            diagnostic,
+          });
+        } catch (error) {
+          setMicError("unknown");
+          setMicErrorCode((error as Error)?.message ?? "grade-failed");
+        }
       },
       onError: (error, raw) => {
         micRef.current = null;

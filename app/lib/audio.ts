@@ -22,7 +22,11 @@ let currentAudio: HTMLAudioElement | null = null;
 /** Immediately stop any active playback (e.g. before opening the microphone). */
 export function stopAudio(): void {
   if (currentAudio) {
-    currentAudio.pause();
+    try {
+      currentAudio.pause();
+    } catch {
+      // Ignore pause errors on disposed media elements
+    }
     currentAudio = null;
   }
   if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -34,30 +38,56 @@ export function stopAudio(): void {
   }
 }
 
+const PLAY_TIMEOUT_MS = 4_000;
+
 function playUrl(url: string, rate: number): Promise<boolean> {
   return new Promise((resolve) => {
     if (currentAudio) {
-      currentAudio.pause();
+      try {
+        currentAudio.pause();
+      } catch {
+        // Ignore
+      }
       currentAudio = null;
     }
-    const audio = new Audio(url);
-    currentAudio = audio;
-    const stretchable = audio as HTMLAudioElement & { webkitPreservesPitch?: boolean };
-    stretchable.preservesPitch = true;
-    stretchable.webkitPreservesPitch = true;
-    audio.playbackRate = rate;
+
     let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const settle = (ok: boolean) => {
       if (settled) return;
       settled = true;
+      if (timer !== undefined) clearTimeout(timer);
       resolve(ok);
     };
-    audio.addEventListener("error", () => settle(false), { once: true });
-    audio.addEventListener("playing", () => settle(true), { once: true });
-    audio.play().then(
-      () => settle(true),
-      () => settle(false)
-    );
+
+    try {
+      const audio = new Audio(url);
+      currentAudio = audio;
+      const stretchable = audio as HTMLAudioElement & { webkitPreservesPitch?: boolean };
+      try {
+        stretchable.preservesPitch = true;
+        stretchable.webkitPreservesPitch = true;
+        audio.playbackRate = rate;
+      } catch {
+        // Fallback cleanly if playbackRate / preservesPitch isn't writable
+      }
+      timer = setTimeout(() => settle(false), PLAY_TIMEOUT_MS);
+      audio.addEventListener("error", () => settle(false), { once: true });
+      audio.addEventListener("playing", () => settle(true), { once: true });
+      audio.addEventListener(
+        "ended",
+        () => {
+          if (currentAudio === audio) currentAudio = null;
+        },
+        { once: true }
+      );
+      Promise.resolve(audio.play()).then(
+        () => settle(true),
+        () => settle(false)
+      );
+    } catch {
+      settle(false);
+    }
   });
 }
 

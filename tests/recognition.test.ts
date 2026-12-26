@@ -52,7 +52,7 @@ test("retry from yue-Hant-HK to zh-HK is NOT killed by delayed onend from attemp
         errored = e;
       },
     },
-    { silenceMs: 500, timeoutMs: 2000 }
+    { silenceMs: 500, timeoutMs: 2000, retryDelayMs: 0 }
   );
 
   assert.equal(FakeRecognition.instances.length, 1);
@@ -140,4 +140,51 @@ test("gradePronunciation checks all alternatives so Cantonese homophones pass ac
   const hello = WORDS.find((w) => w.traditional === "你好")!;
   const result = gradePronunciation("李好", hello, ["李好", "你好"]);
   assert.equal(result.verdict, "correct");
+
+  // Punctuation returned by iOS/Android speech recognition should not break matching
+  const mgoi = WORDS.find((w) => w.traditional === "唔該")!;
+  const punctuated = gradePronunciation("唔該!", mgoi);
+  assert.equal(punctuated.verdict, "correct");
+});
+
+test("malformed WebKit speech events or throwing abort() never crash startListening", () => {
+  installFakeWindow();
+  let errored = "";
+
+  const handle = startListening(
+    {
+      onResult: () => undefined,
+      onError: (e) => {
+        errored = e;
+      },
+    },
+    { silenceMs: 500, timeoutMs: 2000 }
+  );
+
+  const inst = FakeRecognition.instances[0];
+  // Simulate a sparse WebKit results list where an entry is undefined
+  assert.doesNotThrow(() => {
+    inst.onresult?.({
+      results: {
+        length: 1,
+        0: undefined as unknown as { isFinal: boolean },
+      },
+    });
+  });
+
+  // Simulate abort() throwing InvalidStateError on Safari
+  inst.abort = () => {
+    throw new Error("InvalidStateError");
+  };
+  assert.doesNotThrow(() => {
+    startListening(
+      {
+        onResult: () => undefined,
+        onError: () => undefined,
+      },
+      { silenceMs: 500, timeoutMs: 2000 }
+    );
+  });
+  handle?.abort();
+  assert.equal(errored, "");
 });

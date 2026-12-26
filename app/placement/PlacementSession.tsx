@@ -60,10 +60,15 @@ export function PlacementSession() {
   const playClip = useCallback(
     async (clipId: string, fallbackText: string, overrideRate?: PlaybackSpeed) => {
       setPlaying(true);
-      await playAudioById(clipId, fallbackText, {
-        rate: overrideRate ?? speedRef.current,
-      });
-      setPlaying(false);
+      try {
+        await playAudioById(clipId, fallbackText, {
+          rate: overrideRate ?? speedRef.current,
+        });
+      } catch {
+        // Degrade silently without locking playback state
+      } finally {
+        setPlaying(false);
+      }
     },
     []
   );
@@ -135,7 +140,11 @@ export function PlacementSession() {
       setStep(buildNextPlacementStep(state));
     }
     if (typeof window !== "undefined") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      try {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch {
+        window.scrollTo(0, 0);
+      }
     }
   }, [banner, state]);
 

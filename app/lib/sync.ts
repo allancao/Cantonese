@@ -260,7 +260,7 @@ export function mergeRemote(
     }
   }
 
-  return { state: { words, stats }, changed };
+  return { state: { words, stats, mistakes: local.mistakes ?? [] }, changed };
 }
 
 export interface PullResult {
