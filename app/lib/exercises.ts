@@ -190,7 +190,7 @@ export function buildPlayRound(
     }));
   }
 
-  // Dedicated Weak/Due Repetition track
+  // Dedicated Mastery / Weak-Phrase Repetition track: targets lowest-level phrases across unlocked stages
   if (track === "repeat") {
     const weak = weakWordsForScene(level, progress);
     const pool = (weak.length >= 3 ? weak : unlockedWords).slice(0, 4);
@@ -220,6 +220,20 @@ export function buildPlayRound(
         options: shuffle([word, ...pickDistractors(word, 3)]),
       });
     });
+    const chunkable = pool.find((w) => w.chunks && w.chunks.length >= 2);
+    if (chunkable && chunkable.chunks) {
+      steps.push({
+        id: `repeat-tiles-${chunkable.id}`,
+        kind: "tile-build",
+        word: chunkable,
+        tiles: shuffle(
+          chunkable.chunks.map((c, idx) => ({
+            id: `${chunkable.id}-rc${idx}`,
+            ...c,
+          }))
+        ),
+      });
+    }
     const toneStep = makeToneQuizStep(pool[0], `repeat-tone-${pool[0].id}`);
     if (toneStep) steps.push(toneStep);
     if (reps >= 2) {

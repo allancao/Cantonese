@@ -70,17 +70,18 @@ export default function AboutPage() {
           <ul className="mt-2.5 list-disc space-y-1 pl-5 text-xs text-stone-600 dark:text-stone-300">
             <li>
               <strong>Chronological Phrase Stages:</strong> Each scene unlocks in 4-phrase stages
-              (Stages 1–4). Reach Leitner Box 2 on all 4 phrases in a stage to unlock the next 4.
+              (Stages 1–4). Answer a phrase correctly across rounds to move it from Level 0/5 up
+              to Level 5/5; reaching Level 2/5 on all 4 phrases unlocks the next stage.
             </li>
             <li>
-              <strong>Scene Unlock Gates:</strong> Complete a round (earning your Passport Stamp)
-              and learn at least 12/16 phrases in Scene N to unlock Scene N+1.
+              <strong>Scene Unlock Gates:</strong> Complete a round and learn at least 12/16
+              phrases in Scene N to unlock Scene N+1.
             </li>
             <li>
-              <strong>Built-in Repetition:</strong> Choose <strong>1× Standard</strong>,{" "}
-              <strong>2× Extra Reps</strong>, or <strong>3× Deep Drill</strong>, replay any stage,
-              or use <strong>Extra Repetition</strong> to drill weak phrases until you hit 75%+
-              mastery and accomplish each CEFR/ACTFL benchmark.
+              <strong>Reaching 75% Certification Mastery:</strong> Each phrase&apos;s level (0→5)
+              contributes 20% toward scene mastery. After completing all 4 stages, keep playing
+              automatic Mastery Rounds until your phrases average 4/5 (75%+) to certify each
+              CEFR/ACTFL level.
             </li>
           </ul>
         </section>

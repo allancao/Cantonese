@@ -29,6 +29,7 @@ import {
   getSceneGateStatus,
   getSceneStages,
   getSceneStandard,
+  LEVEL_ACCOMPLISHED_MASTERY,
 } from "../../../lib/progression";
 import {
   isRecognitionSupported,
@@ -101,6 +102,9 @@ interface CompletionSummary {
   streakDays: number;
   unlockedStageNumber: number | null;
   unlockedNextScene: boolean;
+  masteryPct: number;
+  accomplished: boolean;
+  newlyCertified: boolean;
   missedWordIds: string[];
   mistakeNotes: RoundMistakeNote[];
 }
@@ -139,6 +143,7 @@ export function DictationSession({ level }: { level: number }) {
   const [playing, setPlaying] = useState(false);
   const [speed] = usePlaybackSpeed();
   const [textOnly, setTextOnly] = useState(false);
+  const [showToneRef, setShowToneRef] = useState(false);
 
   // Interactive step-local states
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
@@ -167,6 +172,7 @@ export function DictationSession({ level }: { level: number }) {
   const speedRef = useRef<PlaybackSpeed>(1);
   const preRoundUnlockedStagesRef = useRef<number>(1);
   const preRoundNextSceneUnlockedRef = useRef<boolean>(false);
+  const preRoundAccomplishedRef = useRef<boolean>(false);
   const retriedWordIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
@@ -174,7 +180,12 @@ export function DictationSession({ level }: { level: number }) {
   }, [speed]);
 
   const startNewRound = useCallback(
-    (override?: { stageNumber?: number; reps?: RepetitionLevel; focusWordIds?: string[] }) => {
+    (override?: {
+      track?: SessionTrack;
+      stageNumber?: number;
+      reps?: RepetitionLevel;
+      focusWordIds?: string[];
+    }) => {
       const progress = loadProgress();
       const gate = getSceneGateStatus(level, progress);
       if (!gate.unlocked) {
@@ -188,6 +199,7 @@ export function DictationSession({ level }: { level: number }) {
       preRoundUnlockedStagesRef.current = stages.filter((s) => s.unlocked).length;
       preRoundNextSceneUnlockedRef.current =
         level < 6 ? getSceneGateStatus(level + 1, progress).unlocked : false;
+      preRoundAccomplishedRef.current = gate.accomplished;
 
       const stageToRun =
         override?.stageNumber ??
@@ -198,7 +210,7 @@ export function DictationSession({ level }: { level: number }) {
 
       setCurrentStageNum(stageToRun);
       const nextSteps = buildPlayRound(level, progress, {
-        track,
+        track: override?.track ?? track,
         stageNumber: stageToRun,
         reps: repsToRun,
         focusWordIds: override?.focusWordIds,
@@ -394,13 +406,15 @@ export function DictationSession({ level }: { level: number }) {
       window.dispatchEvent(new Event(PROGRESS_EVENT));
       playFanfareSfx();
 
-      // Check newly unlocked chronological stages & scenes!
+      // Check newly unlocked chronological stages, scenes & certification mastery!
+      const postGate = getSceneGateStatus(level, result.state);
       const postUnlockedStages = getSceneStages(level, result.state).filter((s) => s.unlocked).length;
       const unlockedStageNumber =
         postUnlockedStages > preRoundUnlockedStagesRef.current ? postUnlockedStages : null;
       const postNextSceneUnlocked =
         level < 6 ? getSceneGateStatus(level + 1, result.state).unlocked : false;
       const unlockedNextScene = !preRoundNextSceneUnlockedRef.current && postNextSceneUnlocked;
+      const newlyCertified = !preRoundAccomplishedRef.current && postGate.accomplished;
 
       setCompletion({
         stars: result.stars,
@@ -410,6 +424,9 @@ export function DictationSession({ level }: { level: number }) {
         streakDays: result.state.stats.streakDays,
         unlockedStageNumber,
         unlockedNextScene,
+        masteryPct: postGate.mastery,
+        accomplished: postGate.accomplished,
+        newlyCertified,
         missedWordIds,
         mistakeNotes,
       });
@@ -543,6 +560,9 @@ export function DictationSession({ level }: { level: number }) {
       streakDays: 1,
       unlockedStageNumber: null,
       unlockedNextScene: false,
+      masteryPct: 0,
+      accomplished: false,
+      newlyCertified: false,
       missedWordIds: [],
       mistakeNotes: [],
     };
@@ -579,11 +599,8 @@ export function DictationSession({ level }: { level: number }) {
           <span className="font-han font-normal text-stone-500 dark:text-stone-400">好犀利呀</span>{" "}
           <span className="font-medium text-stone-500 dark:text-stone-400">(Awesome job!)</span>
         </p>
-        <p className="mt-1 text-xs font-medium text-stone-600 dark:text-stone-300">
-          {meta ? `${meta.emoji} ${meta.name} · Stage ${currentStageNum} · ${standard.cefr}` : `Scene ${level}`}
-        </p>
 
-        <div className="mt-5 grid grid-cols-3 gap-2">
+        <div className="mt-4 grid grid-cols-3 gap-2">
           <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-3 dark:border-slate-700 dark:bg-slate-800">
             <p className="text-[11px] font-bold uppercase text-amber-700 dark:text-amber-400">
               Earned
@@ -610,19 +627,44 @@ export function DictationSession({ level }: { level: number }) {
           </div>
         </div>
 
-        {summary.newlyStamped && meta ? (
-          <div
-            data-testid="stamp-unlocked-banner"
-            className="animate-pop mt-4 rounded-2xl border-2 border-amber-400 bg-amber-100/80 p-4 dark:border-amber-500/70 dark:bg-amber-950/50"
-          >
-            <p className="text-xs font-extrabold uppercase tracking-wider text-amber-800 dark:text-amber-300">
-              🎉 New Hong Kong Passport Stamp!
-            </p>
-            <p className="mt-1 text-lg font-black text-stone-900 dark:text-stone-100">
-              {meta.emoji} {meta.stampName}
-            </p>
+        {/* Certification Mastery Progress */}
+        <div
+          data-testid="completion-mastery-box"
+          className="mt-4 rounded-2xl border border-amber-200 bg-white/90 p-3.5 text-left dark:border-slate-800 dark:bg-slate-950/70"
+        >
+          <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
+            <span className="text-stone-800 dark:text-stone-100">
+              {summary.accomplished
+                ? `🏆 ${standard.cefr} Certified!`
+                : `${standard.cefr} Certification`}
+            </span>
+            <span className="text-amber-800 dark:text-amber-300">
+              {summary.masteryPct}% / {LEVEL_ACCOMPLISHED_MASTERY}%
+            </span>
           </div>
-        ) : null}
+          <div className="relative mt-2 h-2.5 overflow-hidden rounded-full bg-stone-200 dark:bg-slate-800">
+            <div
+              className={`h-full rounded-full transition-[width] duration-500 ${
+                summary.accomplished
+                  ? "bg-emerald-500"
+                  : "bg-gradient-to-r from-amber-400 to-rose-500"
+              }`}
+              style={{ width: `${summary.masteryPct}%` }}
+            />
+            <div
+              aria-hidden="true"
+              className="absolute bottom-0 top-0 w-0.5 bg-stone-700/60 dark:bg-stone-300/60"
+              style={{ left: `${LEVEL_ACCOMPLISHED_MASTERY}%` }}
+            />
+          </div>
+          <p className="mt-1.5 text-[11px] text-stone-600 dark:text-stone-400">
+            {summary.newlyCertified
+              ? `Congratulations! You reached ${summary.masteryPct}% mastery and certified ${standard.cefr}.`
+              : summary.accomplished
+                ? `${standard.cefr} mastery complete—ready to keep moving forward!`
+                : `Each correct answer levels up a phrase (0→5). Complete stages and replay rounds until phrases average 4/5 (${LEVEL_ACCOMPLISHED_MASTERY}%) to certify.`}
+          </p>
+        </div>
 
         {nextUnlockedStage ? (
           <div
@@ -633,8 +675,7 @@ export function DictationSession({ level }: { level: number }) {
               🔓 Stage {nextUnlockedStage} Unlocked!
             </p>
             <p className="mt-0.5 text-xs text-emerald-900 dark:text-emerald-200">
-              You mastered Stage {nextUnlockedStage - 1} — ready for the next 4 chronological
-              phrases!
+              Ready for the next 4 phrases in {meta?.name ?? `Scene ${level}`}.
             </p>
           </div>
         ) : null}
@@ -645,11 +686,11 @@ export function DictationSession({ level }: { level: number }) {
             className="animate-pop mt-3 rounded-2xl border-2 border-rose-400 bg-rose-50 p-3.5 dark:border-rose-700 dark:bg-rose-950/40"
           >
             <p className="text-xs font-extrabold uppercase tracking-wider text-rose-700 dark:text-rose-300">
-              🚀 New Level Gate Cleared!
+              🚀 New Level Unlocked!
             </p>
             <p className="mt-0.5 text-sm font-black text-stone-900 dark:text-stone-100">
               {nextSceneMeta.emoji} Scene {nextSceneMeta.level}: {nextSceneMeta.name} (
-              {nextSceneStandard.cefr}) is now unlocked!
+              {nextSceneStandard.cefr})
             </p>
           </div>
         ) : null}
@@ -660,7 +701,7 @@ export function DictationSession({ level }: { level: number }) {
             className="mt-4 rounded-2xl border-2 border-rose-200 bg-white p-4 text-left dark:border-rose-900/60 dark:bg-slate-950/70"
           >
             <p className="text-xs font-extrabold uppercase tracking-wider text-rose-700 dark:text-rose-400">
-              🎯 Coaching Recap — Phrases to Lock In
+              🎯 Phrases to Lock In
             </p>
             <ul className="mt-2.5 space-y-2">
               {summary.mistakeNotes.map((note) => (
@@ -697,67 +738,70 @@ export function DictationSession({ level }: { level: number }) {
           </div>
         ) : null}
 
+        {/* Clean Progressive Actions: 1 Primary CTA + 1 Quiet Secondary Link */}
         <div className="mt-6 flex flex-col gap-2.5">
           {nextUnlockedStage ? (
             <button
               type="button"
               data-testid="continue-next-stage-btn"
-              onClick={() => startNewRound({ stageNumber: nextUnlockedStage })}
-              className="min-h-[48px] w-full rounded-xl border-b-4 border-rose-700 bg-rose-600 px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0"
+              onClick={() => startNewRound({ track: "play", stageNumber: nextUnlockedStage })}
+              className="min-h-[50px] w-full rounded-xl border-b-4 border-rose-700 bg-rose-600 px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0"
             >
               Continue to Stage {nextUnlockedStage} ▶
             </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => startNewRound({ stageNumber: currentStageNum, reps: 2 })}
-              className="min-h-[48px] w-full rounded-xl border-b-4 border-rose-700 bg-rose-600 px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0"
+          ) : summary.accomplished && nextSceneMeta && nextSceneStandard ? (
+            <Link
+              href={`/levels/${nextSceneMeta.level}`}
+              className="inline-flex min-h-[50px] w-full items-center justify-center rounded-xl border-b-4 border-rose-700 bg-rose-600 px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0"
             >
-              🔁 Repeat Stage {currentStageNum} with Extra Reps ▶
-            </button>
-          )}
-
-          {summary.missedWordIds.length > 0 ? (
+              Continue to Scene {nextSceneMeta.level} ({nextSceneStandard.cefr}) →
+            </Link>
+          ) : summary.missedWordIds.length > 0 ? (
             <button
               type="button"
               data-testid="repeat-missed-btn"
               onClick={() => startNewRound({ focusWordIds: summary.missedWordIds })}
-              className="min-h-[46px] w-full rounded-xl border-2 border-amber-300 bg-amber-50 px-5 py-2.5 text-sm font-bold text-amber-900 transition hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
+              className="min-h-[50px] w-full rounded-xl border-b-4 border-rose-700 bg-rose-600 px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0"
             >
-              🔁 Repeat Missed Phrases ({summary.missedWordIds.length})
+              Practice Missed Phrases ({summary.missedWordIds.length}) ▶
             </button>
-          ) : nextUnlockedStage ? (
+          ) : !summary.accomplished ? (
             <button
               type="button"
-              onClick={() => startNewRound({ stageNumber: currentStageNum, reps: 2 })}
-              className="min-h-[46px] w-full rounded-xl border-2 border-amber-300 bg-amber-50 px-5 py-2.5 text-sm font-bold text-amber-900 transition hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
+              data-testid="next-mastery-round-btn"
+              onClick={() => startNewRound({ track: "repeat" })}
+              className="min-h-[50px] w-full rounded-xl border-b-4 border-rose-700 bg-rose-600 px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0"
             >
-              🔁 Extra Repetition on Stage {currentStageNum}
+              Next Mastery Round ({summary.masteryPct}% → {LEVEL_ACCOMPLISHED_MASTERY}%) ▶
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => startNewRound({ track: "repeat" })}
+              className="min-h-[50px] w-full rounded-xl border-b-4 border-rose-700 bg-rose-600 px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0"
+            >
+              Practice Again ▶
+            </button>
+          )}
+
+          {nextUnlockedStage && summary.missedWordIds.length > 0 ? (
+            <button
+              type="button"
+              data-testid="repeat-missed-btn"
+              onClick={() => startNewRound({ focusWordIds: summary.missedWordIds })}
+              className="min-h-[42px] w-full rounded-xl text-xs font-bold text-amber-800 hover:underline dark:text-amber-300"
+            >
+              Or review {summary.missedWordIds.length} missed phrase
+              {summary.missedWordIds.length === 1 ? "" : "s"} first
             </button>
           ) : null}
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-            {summary.unlockedNextScene && nextSceneMeta ? (
-              <Link
-                href={`/levels/${nextSceneMeta.level}`}
-                className="inline-flex min-h-[46px] flex-1 items-center justify-center rounded-xl border-2 border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
-              >
-                Next: {nextSceneMeta.emoji} {nextSceneMeta.name} →
-              </Link>
-            ) : null}
-            <Link
-              href={`/levels/${level}`}
-              className="inline-flex min-h-[46px] flex-1 items-center justify-center rounded-xl border-2 border-stone-200 bg-white px-4 py-2 text-sm font-bold text-stone-700 hover:bg-stone-50 dark:border-slate-700 dark:bg-slate-800 dark:text-stone-200"
-            >
-              Back to Stages
-            </Link>
-            <Link
-              href="/"
-              className="inline-flex min-h-[46px] flex-1 items-center justify-center rounded-xl border-2 border-stone-200 bg-white px-4 py-2 text-sm font-bold text-stone-700 hover:bg-stone-50 dark:border-slate-700 dark:bg-slate-800 dark:text-stone-200"
-            >
-              All scenes
-            </Link>
-          </div>
+          <Link
+            href={`/levels/${level}`}
+            className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border-2 border-stone-200 bg-white px-4 py-2 text-sm font-bold text-stone-700 hover:bg-stone-50 dark:border-slate-700 dark:bg-slate-800 dark:text-stone-200"
+          >
+            Back to Scene
+          </Link>
         </div>
       </div>
     );
@@ -1923,8 +1967,32 @@ export function DictationSession({ level }: { level: number }) {
         </div>
       ) : null}
 
-      <div className="mt-6">
-        <ToneLegend />
+      <div className="mt-5">
+        {step.kind === "tone-quiz" || showToneRef ? (
+          <div>
+            {step.kind !== "tone-quiz" ? (
+              <button
+                type="button"
+                data-testid="session-tone-toggle"
+                onClick={() => setShowToneRef(false)}
+                className="mb-2 text-xs font-bold text-stone-500 hover:text-stone-800 dark:text-stone-400"
+              >
+                Hide 6-tone reference ▴
+              </button>
+            ) : null}
+            <ToneLegend />
+          </div>
+        ) : (
+          <button
+            type="button"
+            data-testid="session-tone-toggle"
+            onClick={() => setShowToneRef(true)}
+            className="flex min-h-[42px] w-full items-center justify-between rounded-2xl border border-stone-200 bg-white/80 px-4 py-2 text-xs font-bold text-stone-500 transition hover:border-amber-300 hover:text-stone-800 dark:border-slate-800 dark:bg-slate-900 dark:text-stone-400"
+          >
+            <span>🎵 6 Cantonese Tones Reference</span>
+            <span>Show ▾</span>
+          </button>
+        )}
       </div>
     </div>
   );

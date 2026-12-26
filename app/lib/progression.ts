@@ -276,7 +276,7 @@ export function activeStageNumber(level: number, progress: ProgressState): numbe
   return next ? next.stageNumber : stages[stages.length - 1]?.stageNumber ?? 1;
 }
 
-/** Counts weak or due phrases in unlocked stages of this scene for extra repetition drills. */
+/** Counts phrases below Level 4/5 (or due/missed) in unlocked stages so mastery rounds reach 75%+. */
 export function weakWordsForScene(level: number, progress: ProgressState): VocabWord[] {
   const stages = getSceneStages(level, progress);
   const unlockedWords = stages.filter((s) => s.unlocked).flatMap((s) => s.words);
@@ -284,10 +284,94 @@ export function weakWordsForScene(level: number, progress: ProgressState): Vocab
   return unlockedWords
     .filter((w) => {
       const p = progress.words[w.id];
-      if (!p) return false;
-      return p.box <= 2 || p.incorrectCount > 0 || new Date(p.dueAt).getTime() <= now;
+      if (!p) return true;
+      return p.box < 4 || p.incorrectCount > 0 || new Date(p.dueAt).getTime() <= now;
     })
-    .sort((a, b) => (progress.words[a.id]?.box ?? 0) - (progress.words[b.id]?.box ?? 0));
+    .sort((a, b) => {
+      const pa = progress.words[a.id];
+      const pb = progress.words[b.id];
+      const boxDiff = (pa?.box ?? 0) - (pb?.box ?? 0);
+      if (boxDiff !== 0) return boxDiff;
+      return (pb?.incorrectCount ?? 0) - (pa?.incorrectCount ?? 0);
+    });
+}
+
+export interface NextProgressiveAction {
+  kind: "stage" | "mastery" | "next-scene" | "review";
+  level: number;
+  stageNumber?: number;
+  href: string;
+  label: string;
+  sublabel: string;
+}
+
+/**
+ * Computes the single natural next progressive action for a given scene:
+ * 1. Work through Stages 1 -> 4 chronologically.
+ * 2. Once all 4 stages are learned, run targeted Mastery Review rounds until >=75% (CEFR certified).
+ * 3. Once certified, move directly to the next chronological scene.
+ */
+export function getSceneNextAction(
+  level: number,
+  progress: ProgressState,
+  reps = 1
+): NextProgressiveAction {
+  const stages = getSceneStages(level, progress);
+  const gate = getSceneGateStatus(level, progress);
+  const standard = getSceneStandard(level);
+  const incompleteStage = stages.find((s) => s.unlocked && !s.completed);
+  const repQuery = reps > 1 ? `&reps=${reps}` : "";
+
+  if (incompleteStage) {
+    return {
+      kind: "stage",
+      level,
+      stageNumber: incompleteStage.stageNumber,
+      href: `/levels/${level}/session?stage=${incompleteStage.stageNumber}${repQuery}`,
+      label: `Play Stage ${incompleteStage.stageNumber}`,
+      sublabel: `${incompleteStage.title} · ${incompleteStage.learnedCount}/${incompleteStage.words.length} phrases learned`,
+    };
+  }
+
+  if (!gate.accomplished) {
+    return {
+      kind: "mastery",
+      level,
+      href: `/levels/${level}/session?track=repeat${repQuery}`,
+      label: `Practice for ${standard.cefr} Mastery`,
+      sublabel: `${gate.mastery}% → ${LEVEL_ACCOMPLISHED_MASTERY}% · Reviews your lowest-level phrases`,
+    };
+  }
+
+  if (level < 6) {
+    const nextStd = getSceneStandard(level + 1);
+    return {
+      kind: "next-scene",
+      level: level + 1,
+      href: `/levels/${level + 1}`,
+      label: `Continue to Scene ${level + 1} (${nextStd.cefr})`,
+      sublabel: `${standard.cefr} certified! Ready for the next level.`,
+    };
+  }
+
+  return {
+    kind: "review",
+    level,
+    href: `/levels/${level}/session?track=repeat${repQuery}`,
+    label: "Keep Skills Sharp",
+    sublabel: "All 6 certification levels accomplished!",
+  };
+}
+
+/** Computes the single natural next action across the whole curriculum for the Home hero. */
+export function getGlobalNextAction(progress: ProgressState): NextProgressiveAction {
+  for (let lvl = 1; lvl <= 6; lvl += 1) {
+    const gate = getSceneGateStatus(lvl, progress);
+    if (gate.unlocked && !gate.accomplished) {
+      return getSceneNextAction(lvl, progress);
+    }
+  }
+  return getSceneNextAction(6, progress);
 }
 
 /** Current international standard level badge based on accomplished/unlocked scenes. */

@@ -1,5 +1,10 @@
-import { currentProficiencyStanding } from "../lib/progression";
-import { rankForXp } from "../lib/srs";
+import Link from "next/link";
+import {
+  currentProficiencyStanding,
+  getGlobalNextAction,
+  getSceneGateStatus,
+  getSceneStandard,
+} from "../lib/progression";
 import type { LevelMeta, ProgressState } from "../lib/types";
 
 export function PassportBar({
@@ -9,97 +14,89 @@ export function PassportBar({
   levels: LevelMeta[];
   progress: ProgressState;
 }) {
-  const { xp, dailyXp, dailyGoal, stamps } = progress.stats;
-  const rank = rankForXp(xp);
+  const { dailyXp, dailyGoal } = progress.stats;
   const standing = currentProficiencyStanding(progress);
+  const nextAction = getGlobalNextAction(progress);
   const goalPct = Math.min(100, Math.round((dailyXp / Math.max(1, dailyGoal)) * 100));
 
   return (
     <section
-      aria-label="Proficiency Level, Daily Goal, and Hong Kong Passport"
+      aria-label="Certification Path and Next Step"
       data-testid="passport-bar"
-      className="mb-5 rounded-2xl border-2 border-amber-200/80 bg-gradient-to-br from-amber-50 via-white to-rose-50/70 p-4 shadow-sm dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-900"
+      className="mb-6 rounded-2xl border-2 border-amber-200/80 bg-gradient-to-br from-amber-50 via-white to-rose-50/70 p-4 shadow-sm dark:border-slate-800 dark:from-slate-900 dark:via-slate-900 dark:to-slate-900"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span
-            className="flex h-11 w-11 items-center justify-center rounded-2xl bg-amber-100 text-2xl shadow-inner dark:bg-amber-950/60"
-            aria-hidden="true"
+            data-testid="current-standard-badge"
+            className="rounded-md bg-rose-600 px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-white"
           >
-            {rank.emoji}
+            {standing.cefr} · {standing.actfl}
           </span>
-          <div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span
-                data-testid="current-standard-badge"
-                className="rounded-md bg-rose-600 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-white"
-              >
-                {standing.cefr} · {standing.actfl}
+          <span className="text-xs font-bold text-stone-600 dark:text-stone-300">
+            {standing.accomplishedCount} / {levels.length} certified
+          </span>
+        </div>
+
+        <span className="text-xs font-bold text-stone-500 dark:text-stone-400">
+          Today: <span className="text-rose-600 dark:text-rose-400">{dailyXp}/{dailyGoal} XP</span>{" "}
+          {goalPct >= 100 ? "🎉" : ""}
+        </span>
+      </div>
+
+      {/* 6-Level Certification Milestone Strip */}
+      <div className="mt-3 grid grid-cols-6 gap-1.5" aria-label="Certification levels">
+        {levels.map((scene) => {
+          const gate = getSceneGateStatus(scene.level, progress);
+          const std = getSceneStandard(scene.level);
+          const shortCefr = std.cefr.replace("CEFR ", "");
+          return (
+            <div
+              key={scene.level}
+              title={
+                gate.accomplished
+                  ? `${std.cefr} Certified (${gate.mastery}%)`
+                  : gate.unlocked
+                    ? `${std.cefr}: ${gate.mastery}% / 75% mastery`
+                    : `${std.cefr}: Locked`
+              }
+              data-testid={`stamp-${scene.level}`}
+              data-earned={gate.accomplished ? "true" : "false"}
+              className={`flex flex-col items-center justify-center rounded-xl border px-1 py-1.5 text-center transition ${
+                gate.accomplished
+                  ? "border-emerald-400 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-200"
+                  : gate.unlocked
+                    ? "border-amber-300 bg-white text-stone-800 shadow-sm dark:border-amber-700 dark:bg-slate-800 dark:text-stone-100"
+                    : "border-dashed border-stone-200 bg-white/50 text-stone-400 opacity-60 dark:border-slate-700 dark:bg-slate-950/40"
+              }`}
+            >
+              <span className="text-sm leading-none" aria-hidden="true">
+                {gate.accomplished ? "🏆" : gate.unlocked ? scene.emoji : "🔒"}
               </span>
-              <span className="text-[11px] font-bold text-amber-700 dark:text-amber-400">
-                Rank {rank.level}
-              </span>
+              <span className="mt-1 text-[10px] font-extrabold leading-none">{shortCefr}</span>
             </div>
-            <p className="mt-0.5 text-base font-extrabold text-stone-900 dark:text-stone-100">
-              {rank.title}
-            </p>
-          </div>
-        </div>
-
-        <div className="text-right">
-          <p className="text-xs font-semibold text-stone-600 dark:text-stone-300">
-            Today&apos;s goal
-          </p>
-          <p className="text-xs font-bold text-rose-600 dark:text-rose-400">
-            {dailyXp} / {dailyGoal} XP {goalPct >= 100 ? "🎉" : ""}
-          </p>
-        </div>
+          );
+        })}
       </div>
 
-      <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-amber-100 dark:bg-slate-800">
-        <div
-          className="h-full rounded-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 transition-[width] duration-500"
-          style={{ width: `${goalPct}%` }}
-        />
-      </div>
-
-      <div className="mt-3.5">
-        <div className="mb-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
-          <span>Hong Kong Passport Stamps</span>
-          <span>
-            {stamps.length} / {levels.length}
+      {/* Single Progressive Next-Step CTA */}
+      <Link
+        href={nextAction.href}
+        data-testid="home-continue-btn"
+        className="mt-4 flex min-h-[50px] w-full items-center justify-between gap-3 rounded-xl border-b-4 border-rose-700 bg-rose-600 px-4 py-2.5 text-left text-white transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0"
+      >
+        <div className="min-w-0">
+          <span className="block text-sm font-extrabold leading-tight">
+            ▶ {nextAction.label}
+          </span>
+          <span className="mt-0.5 block truncate text-[11px] font-medium text-rose-100">
+            Scene {nextAction.level} · {nextAction.sublabel}
           </span>
         </div>
-        <div className="grid grid-cols-6 gap-1.5">
-          {levels.map((scene) => {
-            const earned = stamps.includes(scene.level);
-            return (
-              <div
-                key={scene.level}
-                title={
-                  earned
-                    ? `Unlocked: ${scene.stampName}`
-                    : `Finish ${scene.name} to unlock ${scene.stampName}`
-                }
-                data-testid={`stamp-${scene.level}`}
-                data-earned={earned ? "true" : "false"}
-                className={`flex flex-col items-center justify-center rounded-xl border-2 px-1 py-1.5 text-center transition ${
-                  earned
-                    ? "border-amber-400 bg-amber-50 shadow-sm dark:border-amber-500/70 dark:bg-amber-950/40"
-                    : "border-dashed border-stone-200 bg-white/60 opacity-45 grayscale dark:border-slate-700 dark:bg-slate-950/50"
-                }`}
-              >
-                <span className="text-lg leading-none" aria-hidden="true">
-                  {scene.emoji}
-                </span>
-                <span className="mt-1 hidden truncate text-[10px] font-semibold text-stone-600 dark:text-stone-300 sm:block">
-                  {scene.stampName.split(" ")[0]}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+        <span className="shrink-0 text-sm font-black" aria-hidden="true">
+          →
+        </span>
+      </Link>
     </section>
   );
 }

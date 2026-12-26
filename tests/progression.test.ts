@@ -6,8 +6,10 @@ import {
   activeStageNumber,
   currentProficiencyStanding,
   getSceneGateStatus,
+  getSceneNextAction,
   getSceneStages,
   SCENE_GATE_MIN_LEARNED,
+  weakWordsForScene,
 } from "../app/lib/progression";
 import { emptyProgress, recordVerdict } from "../app/lib/srs";
 import { wordsForLevel } from "../app/lib/vocab";
@@ -83,4 +85,37 @@ test("repetition intensity levels (1x, 2x, 3x) scale round repetitions and respe
       assert.ok(stage1Ids.has(step.word.id), `unexpected locked word ${step.word.id} in Stage 1`);
     }
   }
+});
+
+test("getSceneNextAction guides learners naturally from stages -> mastery rounds -> next scene", () => {
+  let progress = emptyProgress();
+  const level1Words = wordsForLevel(1);
+
+  // Fresh learner -> Play Stage 1
+  assert.equal(getSceneNextAction(1, progress).kind, "stage");
+  assert.equal(getSceneNextAction(1, progress).stageNumber, 1);
+
+  // Finish all 16 phrases to Box 2 (40% mastery) + stamp -> automatically switches to Mastery Round!
+  for (const w of level1Words) {
+    progress = recordVerdict(progress, w.id, "correct");
+  }
+  progress = { ...progress, stats: { ...progress.stats, stamps: [1] } };
+  const masteryAction = getSceneNextAction(1, progress);
+  assert.equal(masteryAction.kind, "mastery");
+  assert.ok(masteryAction.href.includes("track=repeat"));
+
+  // Even at Box 3 (60% mastery), weakWordsForScene still targets phrases so learners reach >=75%
+  for (const w of level1Words) {
+    progress = recordVerdict(progress, w.id, "correct");
+  }
+  assert.equal(weakWordsForScene(1, progress).length, 16);
+  assert.equal(getSceneNextAction(1, progress).kind, "mastery");
+
+  // One more correct pass -> Box 4 (80% mastery >= 75%) -> Certified! Next action moves to Scene 2
+  for (const w of level1Words) {
+    progress = recordVerdict(progress, w.id, "correct");
+  }
+  assert.equal(getSceneGateStatus(1, progress).accomplished, true);
+  assert.equal(getSceneNextAction(1, progress).kind, "next-scene");
+  assert.equal(getSceneNextAction(1, progress).level, 2);
 });

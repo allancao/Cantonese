@@ -15,14 +15,15 @@ import {
   getSceneStandard,
   STANDARD_TIERS,
 } from "./lib/progression";
-import { emptyProgress, loadProgress, reviewDueCount } from "./lib/srs";
+import { emptyProgress, loadProgress } from "./lib/srs";
 import type { ProgressState } from "./lib/types";
-import { LEVELS, levelMeta, wordsForLevel } from "./lib/vocab";
+import { LEVELS, levelMeta } from "./lib/vocab";
 
 const EMPTY: ProgressState = emptyProgress();
 
 export default function HomePage() {
   const [progress, setProgress] = useState<ProgressState>(EMPTY);
+  const [showReference, setShowReference] = useState(false);
 
   useEffect(() => {
     const refresh = () => setProgress(loadProgress());
@@ -39,7 +40,7 @@ export default function HomePage() {
     <main>
       <ProfileBar progress={progress} />
 
-      <header className="mb-5">
+      <header className="mb-4">
         <div className="flex items-center gap-2">
           <h1 className="text-3xl font-black tracking-tight text-stone-900 dark:text-stone-100">
             JyutPlay
@@ -48,9 +49,8 @@ export default function HomePage() {
             粵語
           </span>
         </div>
-        <p className="mt-1.5 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
-          Learn real conversational Hong Kong Cantonese step by step—mapped to CEFR &amp; ACTFL
-          proficiency levels with gated stages, extra repetition drills, and pitch-true slow audio.
+        <p className="mt-1 text-sm text-stone-600 dark:text-stone-300">
+          Follow the path below to progress naturally from CEFR Pre-A1 to B1 Cantonese.
         </p>
       </header>
 
@@ -58,48 +58,25 @@ export default function HomePage() {
 
       <FeedbackCoachCard progress={progress} />
 
-      <div className="mb-5">
-        <SoundGuide />
-      </div>
-
-      <div className="space-y-7">
+      <div className="space-y-6">
         {STANDARD_TIERS.map((tier) => {
           const tierScenes = tier.levels
             .map((lvl) => levelMeta(lvl))
             .filter((m): m is NonNullable<typeof m> => Boolean(m));
-          const tierAccomplished = tierScenes.every(
-            (m) => getSceneGateStatus(m.level, progress).accomplished
-          );
 
           return (
             <section key={tier.id} aria-label={tier.name}>
-              <div className="mb-3 rounded-2xl border border-stone-200/80 bg-white/70 px-4 py-3 dark:border-slate-800 dark:bg-slate-900/60">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-sm font-black text-stone-900 dark:text-stone-100">
-                    {tier.name}
-                  </h2>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-900 dark:bg-amber-950/70 dark:text-amber-200">
-                      {tier.cefrRange}
-                    </span>
-                    <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-[11px] font-bold text-stone-600 dark:bg-slate-800 dark:text-stone-300">
-                      {tier.actflRange}
-                    </span>
-                    {tierAccomplished ? (
-                      <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                        ✓ Tier Accomplished
-                      </span>
-                    ) : null}
-                  </div>
-                </div>
-                <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-                  {tier.hkBenchmark} · {tier.summary}
-                </p>
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 px-1">
+                <h2 className="text-xs font-extrabold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+                  {tier.name}
+                </h2>
+                <span className="text-[11px] font-bold text-stone-400 dark:text-stone-500">
+                  {tier.cefrRange} · {tier.actflRange}
+                </span>
               </div>
 
-              <div className="space-y-3.5">
+              <div className="space-y-3">
                 {tierScenes.map((meta) => {
-                  const words = wordsForLevel(meta.level);
                   const gate = getSceneGateStatus(meta.level, progress);
                   const standard = getSceneStandard(meta.level);
                   return (
@@ -109,8 +86,6 @@ export default function HomePage() {
                       standard={standard}
                       gate={gate}
                       activeStage={activeStageNumber(meta.level, progress)}
-                      reviewDue={reviewDueCount(words, progress)}
-                      stars={progress.stats.sceneStars[meta.level] ?? 0}
                     />
                   );
                 })}
@@ -120,8 +95,25 @@ export default function HomePage() {
         })}
       </div>
 
+      {/* Collapsible Sound & Tone Reference (keeps Home uncluttered) */}
       <div className="mt-7">
-        <ToneLegend />
+        <button
+          type="button"
+          data-testid="home-reference-toggle"
+          aria-expanded={showReference}
+          onClick={() => setShowReference((v) => !v)}
+          className="flex min-h-[46px] w-full items-center justify-between rounded-2xl border-2 border-stone-200/80 bg-white px-4 py-2.5 text-left text-xs font-extrabold text-stone-700 transition hover:border-amber-300 dark:border-slate-800 dark:bg-slate-900 dark:text-stone-200"
+        >
+          <span>🔤 Sound &amp; 6-Tone Reference</span>
+          <span className="text-stone-400">{showReference ? "Hide ▴" : "Show ▾"}</span>
+        </button>
+
+        {showReference ? (
+          <div className="mt-3 space-y-4">
+            <SoundGuide />
+            <ToneLegend />
+          </div>
+        ) : null}
       </div>
     </main>
   );

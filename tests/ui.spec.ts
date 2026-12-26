@@ -77,8 +77,9 @@ test.describe("JyutPlay Standards, Chronological Gates, 50% Speed & Repetition",
     const errors = await collectErrors(page);
     await signIn(page);
 
-    // Home checks: CEFR/ACTFL standing, Scene 1 unlocked, Scene 2 locked by chronological gate
+    // Home checks: CEFR/ACTFL standing, single Continue CTA, Scene 1 unlocked, Scene 2 locked
     await expect(page.getByTestId("current-standard-badge")).toContainText("CEFR Pre-A1");
+    await expect(page.getByTestId("home-continue-btn")).toBeVisible();
     await expect(page.getByTestId("scene-card-1")).toHaveAttribute("data-locked", "false");
     await expect(page.getByTestId("scene-card-2")).toHaveAttribute("data-locked", "true");
 
@@ -86,11 +87,14 @@ test.describe("JyutPlay Standards, Chronological Gates, 50% Speed & Repetition",
     await page.goto("/levels/2");
     await expect(page.getByTestId("scene-locked-gate")).toBeVisible();
 
-    // Scene 1 Explorer: Stage 1 unlocked, Stage 2 locked; test 100% -> 75% -> 50% -> 100% speed cycle
+    // Scene 1 Explorer: clear mastery explanation, Stage 1 unlocked, Stage 2 locked
     await page.goto("/levels/1");
+    await expect(page.getByTestId("mastery-explainer")).toContainText("0→5");
     await expect(page.getByTestId("phrase-stage-1")).toHaveAttribute("data-unlocked", "true");
     await expect(page.getByTestId("phrase-stage-2")).toHaveAttribute("data-unlocked", "false");
 
+    // Extra speed/drill options stay neatly tucked inside the optional drawer
+    await page.getByTestId("more-practice-toggle").click();
     const speedBtn = page.getByTestId("slow-speed-btn");
     await expect(speedBtn).toHaveAttribute("data-speed", "1");
     await speedBtn.click();
@@ -100,16 +104,19 @@ test.describe("JyutPlay Standards, Chronological Gates, 50% Speed & Repetition",
     await speedBtn.click();
     await expect(speedBtn).toHaveAttribute("data-speed", "1");
 
-    // Repetition intensity toggle updates CTA
+    // Repetition intensity toggle inside drawer works cleanly
     await page.getByTestId("rep-level-2").click();
-    await expect(page.getByTestId("start-play-mix")).toContainText("2× Reps");
+    await expect(page.getByTestId("rep-level-2")).toHaveAttribute("aria-pressed", "true");
     await page.getByTestId("rep-level-1").click();
 
-    // Complete Stage 1 round -> unlocks Stage 2 + Passport Stamp
+    // Complete Stage 1 round -> unlocks Stage 2
     await page.goto("/levels/1/session?stage=1&reps=1");
     const container = page.getByTestId("session-container");
     await expect(container).toBeVisible();
+    // Collapsible tone reference reveals English meanings on demand
+    await page.getByTestId("session-tone-toggle").click();
     await expect(page.getByTestId("tone-tile-1")).toContainText("poem");
+    await page.getByTestId("session-tone-toggle").click();
 
     for (let guard = 0; guard < 20; guard += 1) {
       if (await page.getByTestId("session-complete").isVisible()) break;
@@ -166,13 +173,15 @@ test.describe("JyutPlay Standards, Chronological Gates, 50% Speed & Repetition",
     }
 
     await expect(page.getByTestId("session-complete")).toBeVisible();
+    await expect(page.getByTestId("completion-mastery-box")).toBeVisible();
     await expect(page.getByTestId("stage-unlocked-banner")).toContainText("Stage 2 Unlocked");
 
     // Stage 2 is now unlocked in Scene 1 Explorer
     await page.goto("/levels/1");
     await expect(page.getByTestId("phrase-stage-2")).toHaveAttribute("data-unlocked", "true");
 
-    // Extra Repetition track launches cleanly
+    // Extra Repetition track launches cleanly from More practice options drawer
+    await page.getByTestId("more-practice-toggle").click();
     await page.getByTestId("start-repeat-drill").click();
     await expect(page.getByTestId("session-container")).toBeVisible();
 
