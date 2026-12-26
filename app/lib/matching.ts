@@ -77,7 +77,13 @@ function homophoneOf(target: VocabWord, typed: string): VocabWord | undefined {
  * This is an indirect measure: it reflects what a recogniser trained on native
  * speech understood you to say, not a phonetic analysis of your voice.
  */
-export function gradePronunciation(transcript: string, target: VocabWord): MatchResult {
+const VERDICT_RANK: Record<Verdict, number> = {
+  incorrect: 0,
+  partial: 1,
+  correct: 2,
+};
+
+function gradeSingleTranscript(transcript: string, target: VocabWord): MatchResult {
   const heard = stripHanPunctuation(transcript.trim());
   if (!heard) {
     return { verdict: "incorrect", detail: "Nothing was heard.", toneErrors: [] };
@@ -85,8 +91,6 @@ export function gradePronunciation(transcript: string, target: VocabWord): Match
 
   const wanted = parseJyutping(target.jyutping);
 
-  // Romanising only works on characters; a Latin transcript means the recogniser
-  // fell back to another language, which says nothing useful about the reading.
   if (!HAN_RE.test(heard)) {
     return {
       verdict: "incorrect",
@@ -96,10 +100,13 @@ export function gradePronunciation(transcript: string, target: VocabWord): Match
     };
   }
 
-  if (heard === stripHanPunctuation(target.traditional)) {
+  if (
+    heard === stripHanPunctuation(target.traditional) ||
+    heard === stripHanPunctuation(target.simplified)
+  ) {
     return {
       verdict: "correct",
-      detail: "Clear — that's the word and the tones.",
+      detail: "Clear — that's the phrase and the tones.",
       toneErrors: [],
       heard,
       heardJyutping: target.jyutping,
@@ -164,11 +171,40 @@ export function gradePronunciation(transcript: string, target: VocabWord): Match
 
   return {
     verdict: "correct",
-    detail: "Clear — that's the word and the tones.",
+    detail: "Clear — that's the phrase and the tones.",
     toneErrors: [],
     heard,
     heardJyutping,
   };
+}
+
+/**
+ * Grade a spoken answer across all speech-recognition alternatives so Cantonese
+ * homophones (where alternative #2 or #3 is the exact target) pass accurately.
+ */
+export function gradePronunciation(
+  transcript: string,
+  target: VocabWord,
+  alternatives: string[] = []
+): MatchResult {
+  const candidates = Array.from(
+    new Set([transcript, ...alternatives].map((s) => s.trim()).filter(Boolean))
+  );
+  if (candidates.length === 0) {
+    return { verdict: "incorrect", detail: "Nothing was heard.", toneErrors: [] };
+  }
+
+  let best = gradeSingleTranscript(candidates[0], target);
+  if (best.verdict === "correct") return best;
+
+  for (let i = 1; i < candidates.length; i += 1) {
+    const next = gradeSingleTranscript(candidates[i], target);
+    if (VERDICT_RANK[next.verdict] > VERDICT_RANK[best.verdict]) {
+      best = next;
+      if (best.verdict === "correct") return best;
+    }
+  }
+  return best;
 }
 
 export function gradeAnswer(input: string, target: VocabWord): MatchResult {

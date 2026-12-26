@@ -19,6 +19,21 @@ const EXTENSIONS = ["mp3", "wav"] as const;
 let preferred: (typeof EXTENSIONS)[number] = "mp3";
 let currentAudio: HTMLAudioElement | null = null;
 
+/** Immediately stop any active playback (e.g. before opening the microphone). */
+export function stopAudio(): void {
+  if (currentAudio) {
+    currentAudio.pause();
+    currentAudio = null;
+  }
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // Ignore synthesis cancel errors
+    }
+  }
+}
+
 function playUrl(url: string, rate: number): Promise<boolean> {
   return new Promise((resolve) => {
     if (currentAudio) {

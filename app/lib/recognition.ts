@@ -1,12 +1,13 @@
 /**
  * Speech recognition for answering out loud.
  *
- * The Web Speech API is unevenly supported — Chrome and Edge on desktop and
- * Android, Safari from iOS 14.5, nothing on Firefox — so every entry point here
- * reports failure rather than throwing, and the UI keeps typing available.
- *
- * Recognition returns Chinese characters, never Jyutping, which is why a spoken
- * answer is graded through the same character path as a typed one.
+ * Handles cross-browser quirks cleanly:
+ * - Tries Google's `yue-Hant-HK` then Apple's `zh-HK`, isolating each attempt so a
+ *   delayed `onend` from the first attempt can never cancel the retry.
+ * - Auto-finalizes after 1.5s of silence once speech is detected so sessions never
+ *   hang waiting for `isFinal` on Safari/Chrome.
+ * - Calling `stop()` grades whatever interim speech was heard instead of discarding it.
+ * - Returns all `maxAlternatives` transcripts so Cantonese homophones grade accurately.
  */
 
 export type RecognitionError =
@@ -20,13 +21,15 @@ export type RecognitionError =
   | "unknown";
 
 export interface RecognitionHandle {
+  /** Finalize and grade any speech heard so far. */
   stop(): void;
+  /** Cancel silently without grading (unmount / navigation). */
   abort(): void;
 }
 
 export interface ListenCallbacks {
   onInterim?(transcript: string): void;
-  onResult(transcript: string): void;
+  onResult(transcript: string, alternatives?: string[]): void;
   /** `raw` is the browser's own error string, surfaced for diagnosis. */
   onError(error: RecognitionError, raw?: string): void;
   onEnd?(): void;
@@ -36,7 +39,8 @@ interface AlternativeLike {
   transcript: string;
 }
 interface ResultLike {
-  0: AlternativeLike;
+  length?: number;
+  [index: number]: AlternativeLike | undefined;
   isFinal: boolean;
 }
 interface ResultEventLike {
@@ -45,7 +49,7 @@ interface ResultEventLike {
 interface ErrorEventLike {
   error: string;
 }
-interface RecognitionLike {
+export interface RecognitionLike {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
@@ -60,7 +64,7 @@ interface RecognitionLike {
 }
 type RecognitionConstructor = new () => RecognitionLike;
 
-function constructor(): RecognitionConstructor | null {
+function getRecognitionConstructor(): RecognitionConstructor | null {
   if (typeof window === "undefined") return null;
   const scope = window as unknown as {
     SpeechRecognition?: RecognitionConstructor;
@@ -70,32 +74,24 @@ function constructor(): RecognitionConstructor | null {
 }
 
 export function isRecognitionSupported(): boolean {
-  return constructor() !== null;
+  return getRecognitionConstructor() !== null;
 }
 
-/**
- * Google's engine names Cantonese "yue-Hant-HK" while Apple's uses "zh-HK", and
- * asking for the wrong one is a recognisable error, so try them in order.
- */
 const LANGUAGES = ["yue-Hant-HK", "zh-HK"];
 
-/**
- * Safari will not start a session while a previous one still holds the audio
- * session, and it signals that by emitting nothing at all — no start, no error,
- * no end — so the UI waits on a recogniser that never runs. Tracking the live
- * instance means the last one is always torn down before a new one begins.
- */
 let liveRecognition: RecognitionLike | null = null;
 
-/** Nothing arriving within this long means the session will never produce anything. */
-const NO_RESPONSE_MS = 10_000;
+/** Maximum wait before timing out when no speech arrives. */
+export const NO_RESPONSE_MS = 8_000;
+/** Once speech is heard, finalize automatically after this much silence. */
+export const SILENCE_FINALIZE_MS = 1_500;
+/** Safety timeout after user taps stop() so the UI can never hang. */
+const STOP_GRACE_MS = 1_200;
 
 function mapError(code: string): RecognitionError {
   switch (code) {
     case "not-allowed":
       return "not-allowed";
-    // The browser refused the service rather than the microphone — no amount of
-    // changing permissions fixes it, so it needs its own message.
     case "service-not-allowed":
       return "service-blocked";
     case "no-speech":
@@ -111,16 +107,53 @@ function mapError(code: string): RecognitionError {
   }
 }
 
-export function startListening(callbacks: ListenCallbacks): RecognitionHandle | null {
-  const Recognition = constructor();
+function extractAlternatives(event: ResultEventLike): {
+  isFinal: boolean;
+  primary: string;
+  alternatives: string[];
+} {
+  let isFinal = false;
+  let primary = "";
+  const altSet = new Set<string>();
+
+  for (let i = 0; i < event.results.length; i += 1) {
+    const result = event.results[i];
+    if (result.isFinal) isFinal = true;
+    const first = result[0]?.transcript ?? "";
+    primary += first;
+
+    const altCount = typeof result.length === "number" ? result.length : 1;
+    for (let j = 0; j < altCount; j += 1) {
+      const text = result[j]?.transcript?.trim();
+      if (text) altSet.add(text);
+    }
+  }
+
+  const trimmedPrimary = primary.trim();
+  if (trimmedPrimary) altSet.add(trimmedPrimary);
+
+  return {
+    isFinal,
+    primary: trimmedPrimary,
+    alternatives: Array.from(altSet),
+  };
+}
+
+export function startListening(
+  callbacks: ListenCallbacks,
+  options?: { silenceMs?: number; timeoutMs?: number }
+): RecognitionHandle | null {
+  const Recognition = getRecognitionConstructor();
   if (!Recognition) {
     callbacks.onError("unsupported", "no-constructor");
     return null;
   }
 
-  // Release whatever ran last: Safari holds the microphone until it is told not to.
   liveRecognition?.abort();
   liveRecognition = null;
+
+  const silenceMs = options?.silenceMs ?? SILENCE_FINALIZE_MS;
+  const timeoutMs = options?.timeoutMs ?? NO_RESPONSE_MS;
 
   let active: RecognitionLike | null = null;
   let languageIndex = 0;
@@ -128,136 +161,196 @@ export function startListening(callbacks: ListenCallbacks): RecognitionHandle | 
   let cancelled = false;
   let started = false;
   let watchdog: ReturnType<typeof setTimeout> | undefined;
-  /**
-   * Safari frequently ends a session having only ever emitted interim results,
-   * never marking one final. Holding the last interim means a heard answer is
-   * still used rather than discarded as "didn't catch that".
-   */
-  let lastInterim = "";
+  let silenceTimer: ReturnType<typeof setTimeout> | undefined;
+  let stopTimer: ReturnType<typeof setTimeout> | undefined;
 
-  function finish() {
+  let lastInterim = "";
+  let lastAlternatives: string[] = [];
+
+  function clearTimers() {
     if (watchdog !== undefined) clearTimeout(watchdog);
+    if (silenceTimer !== undefined) clearTimeout(silenceTimer);
+    if (stopTimer !== undefined) clearTimeout(stopTimer);
     watchdog = undefined;
-    // Hand the microphone back straight away rather than waiting for teardown on
-    // the next attempt, which is what left the following word listening forever.
-    active?.abort();
-    if (liveRecognition === active) liveRecognition = null;
+    silenceTimer = undefined;
+    stopTimer = undefined;
+  }
+
+  function teardown() {
+    clearTimers();
+    const toClose = active;
+    active = null;
+    if (liveRecognition === toClose) liveRecognition = null;
+    try {
+      toClose?.abort();
+    } catch {
+      // Ignore teardown errors
+    }
+  }
+
+  function settleResult(text: string, alternatives: string[]) {
+    if (settled || cancelled) return;
+    settled = true;
+    teardown();
+    const cleaned = text.trim();
+    if (cleaned) {
+      callbacks.onResult(cleaned, alternatives.length > 0 ? alternatives : [cleaned]);
+    } else {
+      callbacks.onError("no-speech", "empty-result");
+    }
+    callbacks.onEnd?.();
+  }
+
+  function settleError(error: RecognitionError, raw: string) {
+    if (settled || cancelled) return;
+    settled = true;
+    teardown();
+    callbacks.onError(error, raw);
+    callbacks.onEnd?.();
   }
 
   function run() {
     const recognition = new Recognition!();
     active = recognition;
     liveRecognition = recognition;
+    started = false;
 
-    if (watchdog !== undefined) clearTimeout(watchdog);
+    clearTimers();
     watchdog = setTimeout(() => {
-      if (settled || cancelled) return;
-      settled = true;
-      finish();
-      callbacks.onError(
-        started ? "no-speech" : "unknown",
-        started ? "no-result-before-timeout" : "never-started"
-      );
-      callbacks.onEnd?.();
-    }, NO_RESPONSE_MS);
+      if (active !== recognition || settled || cancelled) return;
+      if (lastInterim) {
+        settleResult(lastInterim, lastAlternatives);
+      } else {
+        settleError(
+          started ? "no-speech" : "unknown",
+          started ? "no-result-before-timeout" : "never-started"
+        );
+      }
+    }, timeoutMs);
 
     recognition.onstart = () => {
+      if (active !== recognition) return;
       started = true;
     };
+
     recognition.lang = LANGUAGES[languageIndex];
     recognition.continuous = false;
     recognition.interimResults = true;
     recognition.maxAlternatives = 3;
 
     recognition.onresult = (event) => {
-      let interim = "";
-      for (let index = 0; index < event.results.length; index += 1) {
-        const result = event.results[index];
-        const transcript = result[0].transcript;
-        if (result.isFinal) {
-          settled = true;
-          finish();
-          const text = transcript.trim() || lastInterim;
-          if (text) callbacks.onResult(text);
-          else callbacks.onError("no-speech", "empty-final-result");
-          return;
-        }
-        interim += transcript;
-      }
-      if (interim.trim()) {
-        lastInterim = interim.trim();
+      if (active !== recognition || settled || cancelled) return;
+      const { isFinal, primary, alternatives } = extractAlternatives(event);
+
+      if (primary) {
+        lastInterim = primary;
+        lastAlternatives = alternatives;
         callbacks.onInterim?.(lastInterim);
+      }
+
+      if (isFinal) {
+        settleResult(primary || lastInterim, alternatives.length > 0 ? alternatives : lastAlternatives);
+        return;
+      }
+
+      // Reset silence auto-finalize timer whenever new speech arrives
+      if (lastInterim) {
+        if (silenceTimer !== undefined) clearTimeout(silenceTimer);
+        silenceTimer = setTimeout(() => {
+          if (active !== recognition || settled || cancelled) return;
+          settleResult(lastInterim, lastAlternatives);
+        }, silenceMs);
       }
     };
 
     recognition.onerror = (event) => {
-      // WebKit reports an unknown locale as "service-not-allowed" rather than
-      // "language-not-supported", so both have to advance to the next language —
-      // otherwise Safari never gets asked for zh-HK after refusing yue-Hant-HK.
+      if (active !== recognition || settled || cancelled) return;
+
       const retryable =
         event.error === "language-not-supported" || event.error === "service-not-allowed";
       if (retryable && languageIndex + 1 < LANGUAGES.length) {
         languageIndex += 1;
-        // Release this attempt before the next one, or it keeps the microphone
-        // and the retry is the session that silently never starts.
-        recognition.abort();
+        // Detach this attempt BEFORE aborting so its delayed onend is ignored!
+        active = null;
         if (liveRecognition === recognition) liveRecognition = null;
+        try {
+          recognition.abort();
+        } catch {
+          // Ignore abort errors
+        }
         run();
         return;
       }
-      if (event.error === "aborted" || cancelled) return;
-      settled = true;
-      finish();
-      callbacks.onError(mapError(event.error), event.error);
+
+      if (event.error === "aborted") return;
+      if (lastInterim) {
+        settleResult(lastInterim, lastAlternatives);
+        return;
+      }
+      settleError(mapError(event.error), event.error);
     };
 
     recognition.onend = () => {
+      // Ignore onend from superseded/aborted attempts!
+      if (active !== recognition) return;
       if (!settled && !cancelled) {
-        settled = true;
-        finish();
-        // Only a session that produced no transcript at all counts as unheard.
-        if (lastInterim) callbacks.onResult(lastInterim);
-        else callbacks.onError("no-speech", "ended-without-result");
+        if (lastInterim) {
+          settleResult(lastInterim, lastAlternatives);
+        } else {
+          settleError("no-speech", "ended-without-result");
+        }
       }
-      callbacks.onEnd?.();
     };
 
     try {
       recognition.start();
     } catch (error) {
-      settled = true;
-      finish();
-      callbacks.onError("unknown", `start-threw: ${(error as Error).name}`);
+      if (active !== recognition) return;
+      settleError("unknown", `start-threw: ${(error as Error).name}`);
     }
   }
 
   run();
 
   return {
-    stop: () => active?.stop(),
+    stop: () => {
+      if (settled || cancelled) return;
+      // If we already captured speech, grade it immediately without waiting!
+      if (lastInterim) {
+        settleResult(lastInterim, lastAlternatives);
+        return;
+      }
+      try {
+        active?.stop();
+      } catch {
+        // Ignore stop errors
+      }
+      // Guarantee stop() never hangs if browser doesn't emit onend
+      stopTimer = setTimeout(() => {
+        if (!settled && !cancelled) {
+          if (lastInterim) settleResult(lastInterim, lastAlternatives);
+          else settleError("no-speech", "stopped-without-speech");
+        }
+      }, STOP_GRACE_MS);
+    },
     abort: () => {
       cancelled = true;
-      finish();
+      teardown();
     },
   };
 }
 
 const BASE_MESSAGE: Record<RecognitionError, string> = {
-  unsupported: "This browser can't listen — try typing instead.",
-  "not-allowed": "Microphone access was blocked. Allow it in your browser settings.",
-  "service-blocked": "This browser won't allow speech recognition.",
-  "no-speech": "Didn't catch that — tap the mic and try again.",
-  "audio-capture": "No microphone found.",
-  network: "Speech recognition needs a connection and couldn't reach the service.",
-  language: "This browser has no Cantonese recogniser — try typing instead.",
-  unknown: "Something went wrong listening — try again or type your answer.",
+  unsupported: "This browser can't listen — try Safari or Chrome, or continue below.",
+  "not-allowed": "Microphone access was blocked. Allow mic permission in your browser settings.",
+  "service-blocked": "This browser blocked speech recognition.",
+  "no-speech": "Didn't catch any Cantonese speech — tap the mic and speak clearly.",
+  "audio-capture": "No microphone found on this device.",
+  network: "Speech recognition couldn't reach the cloud service (some desktop browsers block it). Try Safari/Chrome or continue below.",
+  language: "This browser has no Cantonese recogniser — try Safari or Chrome.",
+  unknown: "Couldn't start listening — tap the mic to try again or continue below.",
 };
 
-/**
- * Every iOS browser is WebKit underneath, but Apple exposes speech recognition only
- * to Safari, so Chrome and Firefox on iOS fail with a permission-shaped error that
- * no permission change can fix. Naming Safari is the only useful advice there.
- */
 function isNonSafariIos(): boolean {
   if (typeof navigator === "undefined") return false;
   const agent = navigator.userAgent;
@@ -269,7 +362,7 @@ export function recognitionMessage(error: RecognitionError): string {
   const blocked =
     error === "service-blocked" || error === "not-allowed" || error === "unsupported";
   if (blocked && isNonSafariIos()) {
-    return `${base} On iOS, only Safari can do speech recognition — open this page in Safari, or type your answer.`;
+    return `${base} On iOS, only Safari supports speech recognition — open this page in Safari.`;
   }
   return base;
 }

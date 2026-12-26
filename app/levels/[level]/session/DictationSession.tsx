@@ -8,7 +8,7 @@ import { SpeedCycleButton, usePlaybackSpeed } from "../../../components/SpeedCyc
 import { PROGRESS_EVENT } from "../../../components/SyncInit";
 import { ToneContourGlyph } from "../../../components/ToneContourGlyph";
 import { ToneLegend } from "../../../components/ToneLegend";
-import { playAudioById, playToneExample } from "../../../lib/audio";
+import { playAudioById, playToneExample, stopAudio } from "../../../lib/audio";
 import { loadRepetitionLevel, type PlaybackSpeed, type RepetitionLevel } from "../../../lib/display";
 import {
   buildPlayRound,
@@ -460,23 +460,25 @@ export function DictationSession({ level }: { level: number }) {
   function startMicForWord(word: VocabWord) {
     if (feedback) return;
     if (listening) {
-      micRef.current?.abort();
-      micRef.current = null;
-      setListening(false);
-      setInterim("");
+      // Tapping the mic again submits whatever was heard instead of discarding it!
+      micRef.current?.stop();
       return;
     }
+    // Stop any playing audio before grabbing the microphone (critical on Safari/iOS).
+    stopAudio();
+    setPlaying(false);
     setMicError(null);
     setMicErrorCode(null);
     setInterim("");
     setListening(true);
     micRef.current = startListening({
       onInterim: setInterim,
-      onResult: (transcript) => {
+      onResult: (transcript, alternatives) => {
+        micRef.current = null;
         setListening(false);
         setInterim("");
         setAnswer(transcript);
-        const graded = gradePronunciation(transcript, word);
+        const graded = gradePronunciation(transcript, word, alternatives);
         const diagnostic =
           graded.verdict !== "correct"
             ? diagnoseProductionMistake(word, "speak", graded.detail, graded.toneErrors)
@@ -489,12 +491,16 @@ export function DictationSession({ level }: { level: number }) {
         );
       },
       onError: (error, raw) => {
+        micRef.current = null;
         setListening(false);
         setInterim("");
         setMicError(error);
         setMicErrorCode(raw ?? null);
       },
-      onEnd: () => setListening(false),
+      onEnd: () => {
+        micRef.current = null;
+        setListening(false);
+      },
     });
   }
 
@@ -1556,15 +1562,31 @@ export function DictationSession({ level }: { level: number }) {
                       ? "animate-pulse border-rose-500 bg-rose-100 dark:bg-rose-950"
                       : "border-rose-300 bg-rose-50 hover:border-rose-500 dark:border-rose-800 dark:bg-rose-950/40"
                   }`}
-                  aria-label={listening ? "Stop listening" : "Tap to speak"}
+                  aria-label={listening ? "Tap to finish and check" : "Tap to speak"}
                 >
-                  🎤
+                  {listening ? "⏹" : "🎤"}
                 </button>
-                <p className="mt-2 text-xs font-medium text-stone-500 dark:text-stone-400">
+                <p className="mt-2 text-xs font-semibold text-stone-600 dark:text-stone-300">
                   {listening
-                    ? interim || "Listening… tap to stop"
+                    ? interim
+                      ? `Heard: "${interim}" — tap stop to check now`
+                      : "Listening… say the phrase, then pause or tap stop"
                     : "Tap the mic and say the phrase!"}
                 </p>
+                {listening ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      micRef.current?.abort();
+                      micRef.current = null;
+                      setListening(false);
+                      setInterim("");
+                    }}
+                    className="mt-1.5 text-[11px] font-semibold text-stone-400 underline hover:text-stone-600"
+                  >
+                    Cancel listening
+                  </button>
+                ) : null}
                 {micError ? (
                   <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">
                     {recognitionMessage(micError)}
