@@ -5,8 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { createClient } from "../lib/supabase/client";
 
-type AuthTab = "signin" | "signup";
-
 function safeNextPath(raw: string | null): string {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//")) return "/";
   return raw;
@@ -18,26 +16,18 @@ function LoginForm() {
   const nextPath = safeNextPath(searchParams.get("next"));
   const initialError = searchParams.get("error");
 
-  const [tab, setTab] = useState<AuthTab>("signin");
-  const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(initialError);
-  const [notice, setNotice] = useState<string | null>(null);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
-    setNotice(null);
 
     const trimmedEmail = email.trim();
     if (!trimmedEmail || !password) {
       setError("Please enter your email and password.");
-      return;
-    }
-    if (tab === "signup" && password.length < 6) {
-      setError("Password must be at least 6 characters.");
       return;
     }
 
@@ -45,50 +35,16 @@ function LoginForm() {
     const supabase = createClient();
 
     try {
-      if (tab === "signin") {
-        const { error: signInError } = await supabase.auth.signInWithPassword({
-          email: trimmedEmail,
-          password,
-        });
-        if (signInError) {
-          setError(signInError.message);
-          return;
-        }
-        router.replace(nextPath);
-        router.refresh();
-      } else {
-        const cleanName = displayName.trim() || trimmedEmail.split("@")[0] || "Learner";
-        const { data, error: signUpError } = await supabase.auth.signUp({
-          email: trimmedEmail,
-          password,
-          options: {
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
-            data: { display_name: cleanName },
-          },
-        });
-        if (signUpError) {
-          setError(signUpError.message);
-          return;
-        }
-        if (data.session) {
-          // Immediately signed in (e.g. if email auto-confirm is on)
-          await supabase.from("user_stats").upsert(
-            {
-              user_id: data.user?.id,
-              display_name: cleanName,
-              avatar: "🧋",
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: "user_id" }
-          );
-          router.replace(nextPath);
-          router.refresh();
-        } else {
-          setNotice(
-            `Check ${trimmedEmail} for a confirmation link to activate your account and sync your progress!`
-          );
-        }
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: trimmedEmail,
+        password,
+      });
+      if (signInError) {
+        setError(signInError.message);
+        return;
       }
+      router.replace(nextPath);
+      router.refresh();
     } finally {
       setBusy(false);
     }
@@ -110,60 +66,11 @@ function LoginForm() {
       </div>
 
       <div className="rounded-3xl border-2 border-amber-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div
-          className="mb-5 flex gap-1 rounded-xl border border-stone-200/80 bg-stone-100/90 p-1 text-xs dark:border-slate-800 dark:bg-slate-950"
-          role="tablist"
-        >
-          {(
-            [
-              { id: "signin", label: "Sign In" },
-              { id: "signup", label: "Create Account" },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === item.id}
-              data-testid={`auth-tab-${item.id}`}
-              onClick={() => {
-                setTab(item.id);
-                setError(null);
-                setNotice(null);
-              }}
-              className={`min-h-[44px] flex-1 rounded-lg px-3 py-2 font-extrabold transition ${
-                tab === item.id
-                  ? "bg-white text-stone-900 shadow-sm dark:bg-slate-800 dark:text-stone-100"
-                  : "text-stone-500 dark:text-stone-400"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+        <h2 className="mb-4 text-center text-base font-extrabold text-stone-900 dark:text-stone-100">
+          Sign In
+        </h2>
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3.5">
-          {tab === "signup" ? (
-            <div>
-              <label
-                htmlFor="display-name"
-                className="mb-1 block text-xs font-bold text-stone-700 dark:text-stone-300"
-              >
-                Name (optional)
-              </label>
-              <input
-                id="display-name"
-                type="text"
-                data-testid="auth-name-input"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="e.g. Allan"
-                autoComplete="name"
-                className="min-h-[46px] w-full rounded-xl border-2 border-stone-200 bg-stone-50 px-3.5 py-2.5 text-base outline-none focus:border-rose-400 focus:bg-white dark:border-slate-700 dark:bg-slate-950 dark:focus:border-rose-400"
-              />
-            </div>
-          ) : null}
-
           <div>
             <label
               htmlFor="email"
@@ -196,12 +103,11 @@ function LoginForm() {
               id="password"
               type="password"
               required
-              minLength={6}
               data-testid="auth-password-input"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={tab === "signup" ? "At least 6 characters" : "Your password"}
-              autoComplete={tab === "signin" ? "current-password" : "new-password"}
+              placeholder="Your password"
+              autoComplete="current-password"
               className="min-h-[46px] w-full rounded-xl border-2 border-stone-200 bg-stone-50 px-3.5 py-2.5 text-base outline-none focus:border-rose-400 focus:bg-white dark:border-slate-700 dark:bg-slate-950 dark:focus:border-rose-400"
             />
           </div>
@@ -216,36 +122,19 @@ function LoginForm() {
             </p>
           ) : null}
 
-          {notice ? (
-            <p
-              role="status"
-              data-testid="auth-notice"
-              className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-semibold text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200"
-            >
-              {notice}
-            </p>
-          ) : null}
-
           <button
             type="submit"
             disabled={busy}
             data-testid="auth-submit-btn"
             className="min-h-[50px] w-full rounded-2xl border-b-4 border-rose-700 bg-rose-600 px-4 py-3 text-sm font-extrabold text-white transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0 disabled:opacity-60"
           >
-            {busy
-              ? tab === "signin"
-                ? "Signing in…"
-                : "Creating account…"
-              : tab === "signin"
-                ? "Sign In ▶"
-                : "Create Account ▶"}
+            {busy ? "Signing in…" : "Sign In ▶"}
           </button>
         </form>
       </div>
 
       <p className="mt-5 text-center text-xs text-stone-500 dark:text-stone-400">
-        Your progress is saved privately to your account and syncs automatically on desktop and
-        iOS Safari.{" "}
+        Private invite-only access for friends &amp; family.{" "}
         <Link href="/about" className="font-semibold underline">
           How JyutPlay works
         </Link>

@@ -38,8 +38,8 @@ test.describe("JyutPlay Auth Gate & Public Pages", () => {
     await expect(page).toHaveURL(/\/login/);
 
     await expect(page.getByRole("heading", { name: "JyutPlay" })).toBeVisible();
-    await expect(page.getByTestId("auth-tab-signin")).toBeVisible();
-    await expect(page.getByTestId("auth-tab-signup")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Sign In" })).toBeVisible();
+    await expect(page.getByTestId("auth-tab-signup")).toHaveCount(0);
 
     // iOS anti-zoom check: email & password inputs >= 16px
     const emailSize = await page
