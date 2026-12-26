@@ -126,6 +126,13 @@ test.describe("JyutPlay Standards, Chronological Gates, 50% Speed & Repetition",
         await expect(page.getByTestId("step-feedback")).toHaveAttribute("data-verdict", "correct");
         await page.getByTestId("next-step-btn").click();
       } else if (kind === "match-pairs") {
+        // Verify all match-pairs tiles share uniform height across both columns
+        const allTiles = page.locator('[data-testid="match-pairs-grid"] button');
+        const heights = await allTiles.evaluateAll((els) =>
+          els.map((el) => Math.round(el.getBoundingClientRect().height))
+        );
+        expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(2);
+
         const leftButtons = page.locator('[data-testid^="match-left-"]');
         const count = await leftButtons.count();
         for (let i = 0; i < count; i += 1) {

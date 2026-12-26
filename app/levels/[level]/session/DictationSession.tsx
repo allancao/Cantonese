@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { JyutpingSyllable } from "../../../components/JyutpingSyllable";
 import { SpeedCycleButton, usePlaybackSpeed } from "../../../components/SpeedCycleButton";
 import { PROGRESS_EVENT } from "../../../components/SyncInit";
@@ -1082,82 +1082,103 @@ export function DictationSession({ level }: { level: number }) {
               Tap a Cantonese card (it speaks!) and match it with its English meaning.
             </p>
 
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
-              <div className="space-y-2.5">
-                {step.leftOrder.map((w) => {
-                  const isMatched = matchedIds.includes(w.id);
-                  const isSelected = selectedLeftId === w.id;
-                  const isWrong = matchWrongPair?.left === w.id;
-                  return (
+            <div className="mt-4 mb-1.5 grid grid-cols-2 gap-2.5 px-1 text-[11px] font-extrabold uppercase tracking-wider text-stone-400 dark:text-stone-500">
+              <span>🔊 Cantonese</span>
+              <span>Meaning</span>
+            </div>
+
+            <div
+              data-testid="match-pairs-grid"
+              className="grid grid-cols-2 auto-rows-fr gap-2.5"
+            >
+              {step.leftOrder.map((leftWord, rowIndex) => {
+                const rightWord = step.rightOrder[rowIndex];
+                const leftMatched = matchedIds.includes(leftWord.id);
+                const leftSelected = selectedLeftId === leftWord.id;
+                const leftWrong = matchWrongPair?.left === leftWord.id;
+
+                const rightMatched = rightWord ? matchedIds.includes(rightWord.id) : false;
+                const rightSelected = rightWord ? selectedRightId === rightWord.id : false;
+                const rightWrong = rightWord ? matchWrongPair?.right === rightWord.id : false;
+
+                return (
+                  <Fragment key={`row-${rowIndex}`}>
                     <button
-                      key={`L-${w.id}`}
                       type="button"
-                      disabled={isMatched || feedback !== null}
-                      data-testid={`match-left-${w.id}`}
+                      disabled={leftMatched || feedback !== null}
+                      data-testid={`match-left-${leftWord.id}`}
                       onClick={() => {
-                        void playClip(w.id, w.traditional);
-                        setSelectedLeftId(w.id);
+                        void playClip(leftWord.id, leftWord.traditional);
+                        setSelectedLeftId(leftWord.id);
                         if (selectedRightId) {
-                          attemptMatch(w.id, selectedRightId, step.words);
+                          attemptMatch(leftWord.id, selectedRightId, step.words);
                         }
                       }}
-                      className={`flex min-h-[64px] w-full flex-col items-center justify-center rounded-2xl border-2 px-2 py-2 text-center transition ${
-                        isMatched
-                          ? "border-emerald-300 bg-emerald-50 text-emerald-700 opacity-60 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-                          : isWrong
+                      className={`relative flex h-full min-h-[76px] w-full flex-col items-center justify-center rounded-2xl border-2 px-3 py-2.5 text-center transition active:scale-[0.98] ${
+                        leftMatched
+                          ? "border-emerald-300 bg-emerald-50 text-emerald-700 opacity-65 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                          : leftWrong
                             ? "animate-shake border-rose-500 bg-rose-50 dark:bg-rose-950/50"
-                            : isSelected
+                            : leftSelected
                               ? "border-amber-500 bg-amber-50 ring-2 ring-amber-400/40 dark:bg-amber-950/50"
                               : "border-stone-200 bg-white hover:border-amber-300 dark:border-slate-700 dark:bg-slate-800"
                       }`}
                     >
-                      <span className="text-sm font-extrabold leading-tight text-stone-900 dark:text-stone-100">
-                        {w.jyutping}
+                      {leftMatched ? (
+                        <span
+                          aria-hidden="true"
+                          className="absolute right-2 top-1.5 text-[11px] font-black text-emerald-600 dark:text-emerald-400"
+                        >
+                          ✓
+                        </span>
+                      ) : null}
+                      <span className="text-sm font-extrabold leading-snug text-stone-900 dark:text-stone-100">
+                        {leftWord.jyutping}
                       </span>
                       <span className="mt-0.5 font-han text-xs text-stone-400 dark:text-stone-500">
-                        {w.traditional}
+                        {leftWord.traditional}
                       </span>
                     </button>
-                  );
-                })}
-              </div>
 
-              <div className="space-y-2.5">
-                {step.rightOrder.map((w) => {
-                  const isMatched = matchedIds.includes(w.id);
-                  const isSelected = selectedRightId === w.id;
-                  const isWrong = matchWrongPair?.right === w.id;
-                  return (
-                    <button
-                      key={`R-${w.id}`}
-                      type="button"
-                      disabled={isMatched || feedback !== null}
-                      data-testid={`match-right-${w.id}`}
-                      onClick={() => {
-                        playPopSfx();
-                        setSelectedRightId(w.id);
-                        if (selectedLeftId) {
-                          attemptMatch(selectedLeftId, w.id, step.words);
-                        }
-                      }}
-                      className={`flex min-h-[64px] w-full items-center justify-center gap-1.5 rounded-2xl border-2 px-2.5 py-2 text-center text-xs font-bold transition ${
-                        isMatched
-                          ? "border-emerald-300 bg-emerald-50 text-emerald-700 opacity-60 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
-                          : isWrong
-                            ? "animate-shake border-rose-500 bg-rose-50 dark:bg-rose-950/50"
-                            : isSelected
-                              ? "border-amber-500 bg-amber-50 ring-2 ring-amber-400/40 dark:bg-amber-950/50"
-                              : "border-stone-200 bg-white hover:border-amber-300 dark:border-slate-700 dark:bg-slate-800"
-                      }`}
-                    >
-                      <span className="text-lg" aria-hidden="true">
-                        {w.emoji}
-                      </span>
-                      <span className="leading-tight">{w.english}</span>
-                    </button>
-                  );
-                })}
-              </div>
+                    {rightWord ? (
+                      <button
+                        type="button"
+                        disabled={rightMatched || feedback !== null}
+                        data-testid={`match-right-${rightWord.id}`}
+                        onClick={() => {
+                          playPopSfx();
+                          setSelectedRightId(rightWord.id);
+                          if (selectedLeftId) {
+                            attemptMatch(selectedLeftId, rightWord.id, step.words);
+                          }
+                        }}
+                        className={`relative flex h-full min-h-[76px] w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 px-3 py-2.5 text-center text-xs font-bold transition active:scale-[0.98] sm:flex-row sm:gap-2 ${
+                          rightMatched
+                            ? "border-emerald-300 bg-emerald-50 text-emerald-700 opacity-65 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                            : rightWrong
+                              ? "animate-shake border-rose-500 bg-rose-50 dark:bg-rose-950/50"
+                              : rightSelected
+                                ? "border-amber-500 bg-amber-50 ring-2 ring-amber-400/40 dark:bg-amber-950/50"
+                                : "border-stone-200 bg-white hover:border-amber-300 dark:border-slate-700 dark:bg-slate-800"
+                        }`}
+                      >
+                        {rightMatched ? (
+                          <span
+                            aria-hidden="true"
+                            className="absolute right-2 top-1.5 text-[11px] font-black text-emerald-600 dark:text-emerald-400"
+                          >
+                            ✓
+                          </span>
+                        ) : null}
+                        <span className="text-lg leading-none" aria-hidden="true">
+                          {rightWord.emoji}
+                        </span>
+                        <span className="leading-snug">{rightWord.english}</span>
+                      </button>
+                    ) : null}
+                  </Fragment>
+                );
+              })}
             </div>
           </div>
         ) : null}
