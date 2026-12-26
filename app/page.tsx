@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { FeedbackCoachCard } from "./components/FeedbackCoachCard";
 import { LevelCard } from "./components/LevelCard";
 import { PassportBar } from "./components/PassportBar";
 import { ProfileBar } from "./components/ProfileBar";
@@ -54,6 +55,8 @@ export default function HomePage() {
       </header>
 
       <PassportBar levels={LEVELS} progress={progress} />
+
+      <FeedbackCoachCard progress={progress} />
 
       <div className="mb-5">
         <SoundGuide />

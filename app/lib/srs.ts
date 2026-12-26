@@ -1,5 +1,12 @@
 import { getCurrentUserId } from "./auth";
-import type { LifetimeStats, ProgressState, Verdict, VocabWord, WordProgress } from "./types";
+import type {
+  LifetimeStats,
+  MistakeRecord,
+  ProgressState,
+  Verdict,
+  VocabWord,
+  WordProgress,
+} from "./types";
 
 const STORAGE_PREFIX = "jyutplay:progress:v3:";
 
@@ -29,7 +36,7 @@ const EMPTY_STATS: LifetimeStats = {
 };
 
 export function emptyProgress(): ProgressState {
-  return { words: {}, stats: { ...EMPTY_STATS, stamps: [], sceneStars: {} } };
+  return { words: {}, stats: { ...EMPTY_STATS, stamps: [], sceneStars: {} }, mistakes: [] };
 }
 
 export function localDateKey(now = new Date()): string {
@@ -72,6 +79,7 @@ export function loadProgress(userId?: string): ProgressState {
     return {
       words: parsed.words ?? {},
       stats: mergedStats,
+      mistakes: Array.isArray(parsed.mistakes) ? parsed.mistakes : [],
     };
   } catch {
     return emptyProgress();
@@ -161,9 +169,33 @@ export function recordVerdict(
     xpDelta,
     now
   );
+  const existingMistakes = state.mistakes ?? [];
+  // When a learner gets a previously missed phrase completely right, resolve its coaching card!
+  const mistakes =
+    verdict === "correct"
+      ? existingMistakes.filter((m) => m.wordId !== wordId)
+      : existingMistakes;
+
   return {
     words: { ...state.words, [wordId]: applyVerdict(state.words[wordId], verdict, now) },
     stats,
+    mistakes,
+  };
+}
+
+/** Log a structured diagnostic mistake so the Focus Coach can personalize follow-up feedback. */
+export function recordMistake(
+  state: ProgressState,
+  mistake: Omit<MistakeRecord, "timestamp">,
+  now = new Date()
+): ProgressState {
+  const entry: MistakeRecord = { ...mistake, timestamp: now.toISOString() };
+  const prior = (state.mistakes ?? []).filter(
+    (m) => !(m.wordId === entry.wordId && m.kind === entry.kind)
+  );
+  return {
+    ...state,
+    mistakes: [entry, ...prior].slice(0, 25),
   };
 }
 

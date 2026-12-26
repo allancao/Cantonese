@@ -17,12 +17,14 @@ export type ExerciseStep =
       kind: "listen-pick";
       word: VocabWord;
       options: VocabWord[];
+      isRetry?: boolean;
     }
   | {
       id: string;
       kind: "pick-cantonese";
       word: VocabWord;
       options: VocabWord[];
+      isRetry?: boolean;
     }
   | {
       id: string;
@@ -86,6 +88,17 @@ function makeToneQuizStep(word: VocabWord, stepId: string): ExerciseStep | null 
     syllableIndex: pick.idx,
     correctTone,
     toneChoices: shuffle([correctTone, ...others]),
+  };
+}
+
+/** Build an adaptive second-chance reinforcement step for a phrase missed earlier in the round. */
+export function buildRetryStep(word: VocabWord, preferKind: "listen-pick" | "pick-cantonese" = "listen-pick"): ExerciseStep {
+  return {
+    id: `retry-${word.id}-${Date.now()}`,
+    kind: preferKind,
+    word,
+    options: shuffle([word, ...pickDistractors(word, 3)]),
+    isRetry: true,
   };
 }
 

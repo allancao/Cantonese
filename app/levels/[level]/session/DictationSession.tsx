@@ -8,9 +8,21 @@ import { SpeedCycleButton, usePlaybackSpeed } from "../../../components/SpeedCyc
 import { PROGRESS_EVENT } from "../../../components/SyncInit";
 import { ToneContourGlyph } from "../../../components/ToneContourGlyph";
 import { ToneLegend } from "../../../components/ToneLegend";
-import { playAudioById } from "../../../lib/audio";
+import { playAudioById, playToneExample } from "../../../lib/audio";
 import { loadRepetitionLevel, type PlaybackSpeed, type RepetitionLevel } from "../../../lib/display";
-import { buildPlayRound, type ExerciseStep, type SessionTrack } from "../../../lib/exercises";
+import {
+  buildPlayRound,
+  buildRetryStep,
+  type ExerciseStep,
+  type SessionTrack,
+} from "../../../lib/exercises";
+import {
+  diagnoseChoiceMistake,
+  diagnoseProductionMistake,
+  diagnoseTileOrderMistake,
+  diagnoseToneMistake,
+  type DiagnosticFeedback,
+} from "../../../lib/feedback";
 import { gradeAnswer, gradePronunciation, type MatchResult } from "../../../lib/matching";
 import {
   activeStageNumber,
@@ -36,6 +48,7 @@ import {
   awardRoundCompletion,
   loadProgress,
   recordActivityXp,
+  recordMistake,
   recordVerdict,
   saveProgress,
   XP_PER_CORRECT,
@@ -63,11 +76,21 @@ interface StepFeedback {
   verdict: Verdict;
   headline: string;
   detail: string;
+  coachingTip?: string;
   xpGained: number;
   toneErrors?: number[];
   heard?: string;
   heardJyutping?: string;
   revealWord?: VocabWord;
+  confusedWord?: VocabWord;
+  toneContrast?: { guessed: Tone; actual: Tone; syllableText: string };
+  queuedRetry?: boolean;
+}
+
+interface RoundMistakeNote {
+  word: VocabWord;
+  reason: string;
+  tip: string;
 }
 
 interface CompletionSummary {
@@ -79,6 +102,7 @@ interface CompletionSummary {
   unlockedStageNumber: number | null;
   unlockedNextScene: boolean;
   missedWordIds: string[];
+  mistakeNotes: RoundMistakeNote[];
 }
 
 function parseTrack(raw: string | null): SessionTrack {
@@ -109,6 +133,7 @@ export function DictationSession({ level }: { level: number }) {
   const [sessionXp, setSessionXp] = useState(0);
   const [tally, setTally] = useState({ correct: 0, partial: 0, incorrect: 0 });
   const [missedWordIds, setMissedWordIds] = useState<string[]>([]);
+  const [mistakeNotes, setMistakeNotes] = useState<RoundMistakeNote[]>([]);
   const [completion, setCompletion] = useState<CompletionSummary | null>(null);
 
   const [playing, setPlaying] = useState(false);
@@ -143,6 +168,7 @@ export function DictationSession({ level }: { level: number }) {
   const speedRef = useRef<PlaybackSpeed>(1);
   const preRoundUnlockedStagesRef = useRef<number>(1);
   const preRoundNextSceneUnlockedRef = useRef<boolean>(false);
+  const retriedWordIdsRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     speedRef.current = speed;
@@ -186,6 +212,8 @@ export function DictationSession({ level }: { level: number }) {
       setSessionXp(0);
       setTally({ correct: 0, partial: 0, incorrect: 0 });
       setMissedWordIds([]);
+      setMistakeNotes([]);
+      retriedWordIdsRef.current = new Set();
       setCompletion(null);
       setSelectedOptionId(null);
       setShowDialogueHint(false);
@@ -262,6 +290,9 @@ export function DictationSession({ level }: { level: number }) {
         word?: VocabWord;
         extra?: Partial<MatchResult>;
         noPenalty?: boolean;
+        diagnostic?: DiagnosticFeedback;
+        allowInRoundRetry?: boolean;
+        retryKind?: "listen-pick" | "pick-cantonese";
       }
     ) => {
       if (verdict === "correct") playCorrectSfx();
@@ -271,20 +302,50 @@ export function DictationSession({ level }: { level: number }) {
       const xpGained =
         verdict === "correct" ? XP_PER_CORRECT : verdict === "partial" ? XP_PER_PARTIAL : 0;
 
+      let queuedRetry = false;
+
       if (!options?.noPenalty) {
         setTally((c) => ({ ...c, [verdict]: c[verdict] + 1 }));
         setCombo((c) => (verdict === "correct" ? c + 1 : 0));
         setSessionXp((x) => x + xpGained);
 
         if (verdict !== "correct" && options?.word) {
-          const missedId = options.word.id;
-          setMissedWordIds((prev) => (prev.includes(missedId) ? prev : [...prev, missedId]));
+          const missedWord = options.word;
+          setMissedWordIds((prev) => (prev.includes(missedWord.id) ? prev : [...prev, missedWord.id]));
+          if (options.diagnostic) {
+            setMistakeNotes((prev) => {
+              const filtered = prev.filter((n) => n.word.id !== missedWord.id);
+              return [
+                ...filtered,
+                {
+                  word: missedWord,
+                  reason: options.diagnostic!.record.reason,
+                  tip: options.diagnostic!.coachingTip,
+                },
+              ];
+            });
+          }
+          // Adaptive in-round retry: bring a missed phrase back once later in the round!
+          if (
+            verdict === "incorrect" &&
+            options.allowInRoundRetry &&
+            !retriedWordIdsRef.current.has(missedWord.id)
+          ) {
+            retriedWordIdsRef.current.add(missedWord.id);
+            queuedRetry = true;
+            setSteps((prev) =>
+              prev ? [...prev, buildRetryStep(missedWord, options.retryKind ?? "listen-pick")] : prev
+            );
+          }
         }
 
         const current = loadProgress();
-        const next = options?.word
+        let next = options?.word
           ? recordVerdict(current, options.word.id, verdict)
           : recordActivityXp(current, verdict);
+        if (verdict !== "correct" && options?.diagnostic) {
+          next = recordMistake(next, options.diagnostic.record);
+        }
         saveProgress(next);
         if (options?.word) {
           pushProgress(options.word.id, next.words[options.word.id]);
@@ -295,13 +356,17 @@ export function DictationSession({ level }: { level: number }) {
 
       setFeedback({
         verdict,
-        headline,
-        detail,
+        headline: options?.diagnostic ? options.diagnostic.headline : headline,
+        detail: options?.diagnostic ? options.diagnostic.reason : detail,
+        coachingTip: options?.diagnostic?.coachingTip,
         xpGained: options?.noPenalty ? 0 : xpGained,
         toneErrors: options?.extra?.toneErrors,
         heard: options?.extra?.heard,
         heardJyutping: options?.extra?.heardJyutping,
         revealWord: options?.word,
+        confusedWord: options?.diagnostic?.confusedWord,
+        toneContrast: options?.diagnostic?.toneContrast,
+        queuedRetry,
       });
     },
     []
@@ -349,10 +414,11 @@ export function DictationSession({ level }: { level: number }) {
         unlockedStageNumber,
         unlockedNextScene,
         missedWordIds,
+        mistakeNotes,
       });
     }
     setIndex(nextIdx);
-  }, [index, level, missedWordIds, sessionXp, steps, tally]);
+  }, [index, level, missedWordIds, mistakeNotes, sessionXp, steps, tally]);
 
   function attemptMatch(leftId: string, rightId: string, matchWords: VocabWord[]) {
     if (leftId === rightId) {
@@ -411,15 +477,15 @@ export function DictationSession({ level }: { level: number }) {
         setInterim("");
         setAnswer(transcript);
         const graded = gradePronunciation(transcript, word);
+        const diagnostic =
+          graded.verdict !== "correct"
+            ? diagnoseProductionMistake(word, "speak", graded.detail, graded.toneErrors)
+            : undefined;
         recordOutcome(
           graded.verdict,
-          graded.verdict === "correct"
-            ? "Sounds awesome! 🎤"
-            : graded.verdict === "partial"
-              ? "So close — watch the tone!"
-              : "Nice try — listen once more!",
+          "Sounds awesome! 🎤",
           graded.detail,
-          { word, extra: graded }
+          { word, extra: graded, diagnostic }
         );
       },
       onError: (error, raw) => {
@@ -475,6 +541,7 @@ export function DictationSession({ level }: { level: number }) {
       unlockedStageNumber: null,
       unlockedNextScene: false,
       missedWordIds: [],
+      mistakeNotes: [],
     };
     const nextUnlockedStage = summary.unlockedStageNumber;
 
@@ -581,6 +648,49 @@ export function DictationSession({ level }: { level: number }) {
               {nextSceneMeta.emoji} Scene {nextSceneMeta.level}: {nextSceneMeta.name} (
               {nextSceneStandard.cefr}) is now unlocked!
             </p>
+          </div>
+        ) : null}
+
+        {summary.mistakeNotes.length > 0 ? (
+          <div
+            data-testid="round-coaching-recap"
+            className="mt-4 rounded-2xl border-2 border-rose-200 bg-white p-4 text-left dark:border-rose-900/60 dark:bg-slate-950/70"
+          >
+            <p className="text-xs font-extrabold uppercase tracking-wider text-rose-700 dark:text-rose-400">
+              🎯 Coaching Recap — Phrases to Lock In
+            </p>
+            <ul className="mt-2.5 space-y-2">
+              {summary.mistakeNotes.map((note) => (
+                <li
+                  key={note.word.id}
+                  className="flex items-start justify-between gap-2 rounded-xl bg-rose-50/60 p-2.5 dark:bg-slate-900"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-extrabold text-stone-900 dark:text-stone-100">
+                      {note.word.emoji} {note.word.jyutping}{" "}
+                      <span className="font-han font-normal text-stone-500">
+                        {note.word.traditional}
+                      </span>{" "}
+                      — {note.word.english}
+                    </p>
+                    <p className="mt-0.5 text-[11px] font-semibold text-rose-700 dark:text-rose-400">
+                      {note.reason}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-stone-600 dark:text-stone-400">
+                      💡 {note.tip}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void playClip(note.word.id, note.word.traditional)}
+                    aria-label={`Hear ${note.word.english}`}
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-xs text-amber-900 hover:bg-amber-200 dark:bg-amber-950 dark:text-amber-200"
+                  >
+                    ▶
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
         ) : null}
 
@@ -772,6 +882,16 @@ export function DictationSession({ level }: { level: number }) {
         {/* =============================================================== 2. LISTEN & PICK */}
         {step.kind === "listen-pick" ? (
           <div>
+            {step.isRetry ? (
+              <div className="mb-2 text-center">
+                <span
+                  data-testid="retry-badge"
+                  className="inline-block rounded-full bg-amber-100 px-3 py-0.5 text-[11px] font-extrabold text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+                >
+                  🔁 Second Chance — Lock It In!
+                </span>
+              </div>
+            ) : null}
             <p className="text-center text-xs font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400">
               👂 Listen &amp; Pick the Meaning
             </p>
@@ -829,17 +949,18 @@ export function DictationSession({ level }: { level: number }) {
                       if (isRight) {
                         recordOutcome(
                           "correct",
-                          "Spot on! 🎉",
+                          step.isRetry ? "Locked it in! 🔁🎉" : "Spot on! 🎉",
                           `${opt.jyutping} (${opt.traditional}) means "${opt.english}".`,
                           { word: step.word }
                         );
                       } else {
-                        recordOutcome(
-                          "incorrect",
-                          "Almost! Here's what it was:",
-                          `That audio was "${step.word.english}" (${step.word.jyutping}).`,
-                          { word: step.word }
-                        );
+                        const diagnostic = diagnoseChoiceMistake(step.word, opt, "listen-pick");
+                        recordOutcome("incorrect", diagnostic.headline, diagnostic.reason, {
+                          word: step.word,
+                          diagnostic,
+                          allowInRoundRetry: !step.isRetry,
+                          retryKind: "listen-pick",
+                        });
                       }
                     }}
                     className={`flex min-h-[56px] w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left transition active:scale-[0.99] ${style}`}
@@ -858,6 +979,16 @@ export function DictationSession({ level }: { level: number }) {
         {/* =============================================================== 3. PICK CANTONESE */}
         {step.kind === "pick-cantonese" ? (
           <div>
+            {step.isRetry ? (
+              <div className="mb-2 text-center">
+                <span
+                  data-testid="retry-badge"
+                  className="inline-block rounded-full bg-amber-100 px-3 py-0.5 text-[11px] font-extrabold text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+                >
+                  🔁 Second Chance — Lock It In!
+                </span>
+              </div>
+            ) : null}
             <p className="text-center text-xs font-extrabold uppercase tracking-wider text-teal-600 dark:text-teal-400">
               💬 How Do You Say This?
             </p>
@@ -898,17 +1029,18 @@ export function DictationSession({ level }: { level: number }) {
                       if (isRight) {
                         recordOutcome(
                           "correct",
-                          "Nailed it! ✨",
+                          step.isRetry ? "Nailed it on the comeback! 🔁✨" : "Nailed it! ✨",
                           `"${step.word.english}" is ${step.word.jyutping}.`,
                           { word: step.word }
                         );
                       } else {
-                        recordOutcome(
-                          "incorrect",
-                          "Good try!",
-                          `You picked "${opt.english}". The phrase for "${step.word.english}" is below.`,
-                          { word: step.word }
-                        );
+                        const diagnostic = diagnoseChoiceMistake(step.word, opt, "pick-cantonese");
+                        recordOutcome("incorrect", diagnostic.headline, diagnostic.reason, {
+                          word: step.word,
+                          diagnostic,
+                          allowInRoundRetry: !step.isRetry,
+                          retryKind: "pick-cantonese",
+                        });
                       }
                     }}
                     className={`flex min-h-[60px] w-full flex-col items-start justify-center gap-1 rounded-2xl border-2 px-4 py-3 text-left transition active:scale-[0.99] ${style}`}
@@ -1122,10 +1254,12 @@ export function DictationSession({ level }: { level: number }) {
                 data-testid="tile-check-btn"
                 disabled={pickedTileIds.length !== step.tiles.length}
                 onClick={() => {
-                  const built = pickedTileIds
-                    .map((id) => step.tiles.find((t) => t.id === id)?.traditional ?? "")
-                    .join("");
-                  const expected = (step.word.chunks ?? []).map((c) => c.traditional).join("");
+                  const builtChunks = pickedTileIds
+                    .map((id) => step.tiles.find((t) => t.id === id))
+                    .filter((t): t is NonNullable<typeof t> => Boolean(t));
+                  const expectedChunks = step.word.chunks ?? [];
+                  const built = builtChunks.map((c) => c.traditional).join("");
+                  const expected = expectedChunks.map((c) => c.traditional).join("");
                   void playClip(step.word.id, step.word.traditional);
                   if (built === expected) {
                     recordOutcome(
@@ -1135,12 +1269,17 @@ export function DictationSession({ level }: { level: number }) {
                       { word: step.word }
                     );
                   } else {
-                    recordOutcome(
-                      "incorrect",
-                      "Close! Check the word order:",
-                      `In Cantonese it goes: ${step.word.jyutping} (${step.word.traditional}).`,
-                      { word: step.word }
+                    const diagnostic = diagnoseTileOrderMistake(
+                      step.word,
+                      builtChunks,
+                      expectedChunks
                     );
+                    recordOutcome("incorrect", diagnostic.headline, diagnostic.reason, {
+                      word: step.word,
+                      diagnostic,
+                      allowInRoundRetry: true,
+                      retryKind: "pick-cantonese",
+                    });
                   }
                 }}
                 className="mt-5 min-h-[48px] w-full rounded-2xl border-b-4 border-violet-700 bg-violet-600 px-4 py-3 text-sm font-extrabold text-white transition hover:bg-violet-500 active:translate-y-0.5 active:border-b-0 disabled:opacity-40"
@@ -1332,13 +1471,17 @@ export function DictationSession({ level }: { level: number }) {
                           { word: step.word }
                         );
                       } else {
-                        const rightInfo = TONE_INFO[step.correctTone];
-                        recordOutcome(
-                          "partial",
-                          `Close — that was Tone ${step.correctTone}`,
-                          `Tone ${step.correctTone} is ${rightInfo.contour} (like ${rightInfo.example.jyutping} ${rightInfo.example.traditional}).`,
-                          { word: step.word, extra: { toneErrors: [step.syllableIndex] } }
+                        const diagnostic = diagnoseToneMistake(
+                          step.word,
+                          step.syllableIndex,
+                          toneChoice,
+                          step.correctTone
                         );
+                        recordOutcome("partial", diagnostic.headline, diagnostic.reason, {
+                          word: step.word,
+                          extra: { toneErrors: [step.syllableIndex] },
+                          diagnostic,
+                        });
                       }
                     }}
                     className={`flex min-h-[60px] items-center gap-2.5 rounded-2xl border-2 px-3 py-2.5 text-left transition active:scale-[0.98] ${
@@ -1485,16 +1628,15 @@ export function DictationSession({ level }: { level: number }) {
                   return;
                 }
                 const graded = gradeAnswer(answer, step.word);
-                recordOutcome(
-                  graded.verdict,
-                  graded.verdict === "correct"
-                    ? "Exact match! 🎉"
-                    : graded.verdict === "partial"
-                      ? "Right word — check the tone!"
-                      : "Not quite this time",
-                  graded.detail,
-                  { word: step.word, extra: graded }
-                );
+                const diagnostic =
+                  graded.verdict !== "correct"
+                    ? diagnoseProductionMistake(step.word, "dictation", graded.detail, graded.toneErrors)
+                    : undefined;
+                recordOutcome(graded.verdict, "Exact match! 🎉", graded.detail, {
+                  word: step.word,
+                  extra: graded,
+                  diagnostic,
+                });
               }}
             >
               <input
@@ -1562,6 +1704,104 @@ export function DictationSession({ level }: { level: number }) {
           <p className="mt-1 text-xs leading-relaxed text-stone-700 dark:text-stone-300">
             {feedback.detail}
           </p>
+
+          {feedback.coachingTip ? (
+            <p
+              data-testid="coaching-tip"
+              className="mt-2 rounded-xl bg-white/75 px-3 py-2 text-xs font-medium leading-relaxed text-stone-800 dark:bg-slate-900/70 dark:text-stone-200"
+            >
+              💡 {feedback.coachingTip}
+            </p>
+          ) : null}
+
+          {feedback.confusedWord && feedback.revealWord ? (
+            <div
+              data-testid="ab-phrase-contrast"
+              className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2"
+            >
+              <button
+                type="button"
+                onClick={() =>
+                  void playClip(feedback.confusedWord!.id, feedback.confusedWord!.traditional)
+                }
+                className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-rose-300 bg-white/90 px-3 py-2 text-left text-xs transition hover:bg-rose-50 dark:border-rose-800 dark:bg-slate-900"
+              >
+                <span className="min-w-0 truncate">
+                  <span className="block text-[10px] font-bold uppercase text-rose-600 dark:text-rose-400">
+                    You picked
+                  </span>
+                  <span className="font-bold text-stone-900 dark:text-stone-100">
+                    {feedback.confusedWord.jyutping}
+                  </span>{" "}
+                  <span className="text-stone-500">({feedback.confusedWord.english})</span>
+                </span>
+                <span className="shrink-0">🔊</span>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  void playClip(feedback.revealWord!.id, feedback.revealWord!.traditional)
+                }
+                className="flex min-h-[44px] items-center justify-between gap-2 rounded-xl border border-emerald-400 bg-white/90 px-3 py-2 text-left text-xs transition hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900"
+              >
+                <span className="min-w-0 truncate">
+                  <span className="block text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">
+                    Correct phrase
+                  </span>
+                  <span className="font-bold text-stone-900 dark:text-stone-100">
+                    {feedback.revealWord.jyutping}
+                  </span>{" "}
+                  <span className="text-stone-500">({feedback.revealWord.english})</span>
+                </span>
+                <span className="shrink-0">🔊</span>
+              </button>
+            </div>
+          ) : null}
+
+          {feedback.toneContrast ? (
+            <div
+              data-testid="ab-tone-contrast"
+              className="mt-2.5 grid grid-cols-2 gap-2"
+            >
+              <button
+                type="button"
+                onClick={() => void playToneExample(feedback.toneContrast!.guessed)}
+                className="flex min-h-[44px] items-center justify-between gap-1.5 rounded-xl border border-rose-300 bg-white/90 px-3 py-2 text-left text-xs font-bold text-stone-800 hover:bg-rose-50 dark:border-rose-800 dark:bg-slate-900 dark:text-stone-200"
+              >
+                <span>
+                  Tone {feedback.toneContrast.guessed}{" "}
+                  {TONE_INFO[feedback.toneContrast.guessed].arrow}
+                  <span className="block text-[10px] font-normal text-stone-500">
+                    You guessed ({TONE_INFO[feedback.toneContrast.guessed].contour})
+                  </span>
+                </span>
+                <span>🔊</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => void playToneExample(feedback.toneContrast!.actual)}
+                className="flex min-h-[44px] items-center justify-between gap-1.5 rounded-xl border border-emerald-400 bg-white/90 px-3 py-2 text-left text-xs font-bold text-stone-800 hover:bg-emerald-50 dark:border-emerald-800 dark:bg-slate-900 dark:text-stone-200"
+              >
+                <span>
+                  Tone {feedback.toneContrast.actual}{" "}
+                  {TONE_INFO[feedback.toneContrast.actual].arrow}
+                  <span className="block text-[10px] font-normal text-stone-500">
+                    Actual ({TONE_INFO[feedback.toneContrast.actual].contour})
+                  </span>
+                </span>
+                <span>🔊</span>
+              </button>
+            </div>
+          ) : null}
+
+          {feedback.queuedRetry ? (
+            <p
+              data-testid="queued-retry-notice"
+              className="mt-2 text-xs font-bold text-amber-800 dark:text-amber-300"
+            >
+              🔁 Coming back at the end of this round so you can lock it in!
+            </p>
+          ) : null}
 
           {feedback.revealWord ? (
             <div className="mt-3.5 rounded-2xl bg-white/80 p-3 text-center dark:bg-slate-900/70">

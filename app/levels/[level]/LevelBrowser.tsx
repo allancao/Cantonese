@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { FeedbackCoachCard } from "../../components/FeedbackCoachCard";
 import { JyutpingSyllable } from "../../components/JyutpingSyllable";
 import { ProfileBar } from "../../components/ProfileBar";
 import { SpeedCycleButton, usePlaybackSpeed } from "../../components/SpeedCycleButton";
@@ -267,6 +268,8 @@ export function LevelBrowser({ level }: { level: number }) {
         </div>
       </header>
 
+      <FeedbackCoachCard progress={progress} level={level} />
+
       <p className="mb-3 text-xs font-semibold text-stone-500 dark:text-stone-400">
         Phrases unlock in chronological stages (4 phrases per stage). Tap any unlocked phrase to
         hear native Hong Kong audio at your chosen speed!
@@ -312,6 +315,8 @@ export function LevelBrowser({ level }: { level: number }) {
                   const box = progress.words[word.id]?.box ?? 0;
                   const mastered = box >= MASTERED_BOX;
                   const learned = box >= STAGE_PASS_BOX;
+                  const needsPractice =
+                    (progress.words[word.id]?.incorrectCount ?? 0) > 0 && box < 3;
                   const isPlaying = playingId === word.id;
                   return (
                     <li key={word.id}>
@@ -335,8 +340,13 @@ export function LevelBrowser({ level }: { level: number }) {
                           </span>
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-baseline justify-between gap-2">
-                              <span className="text-sm font-extrabold text-stone-900 dark:text-stone-100">
+                              <span className="flex flex-wrap items-center gap-1.5 text-sm font-extrabold text-stone-900 dark:text-stone-100">
                                 {word.english}
+                                {needsPractice ? (
+                                  <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-950/70 dark:text-rose-300">
+                                    Tricky
+                                  </span>
+                                ) : null}
                               </span>
                               <span className="flex items-center gap-1.5 text-xs text-stone-400">
                                 <span

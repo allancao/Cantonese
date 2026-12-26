@@ -95,7 +95,20 @@ export interface LifetimeStats {
   sceneStars: Record<number, number>;
 }
 
+export interface MistakeRecord {
+  wordId: string;
+  level: number;
+  kind: string;
+  reason: string;
+  tip: string;
+  confusedWithId?: string;
+  wrongTone?: Tone;
+  expectedTone?: Tone;
+  timestamp: string;
+}
+
 export interface ProgressState {
   words: Record<string, WordProgress>;
   stats: LifetimeStats;
+  mistakes?: MistakeRecord[];
 }
