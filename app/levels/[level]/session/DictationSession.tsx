@@ -9,7 +9,14 @@ import { PROGRESS_EVENT } from "../../../components/SyncInit";
 import { ToneContourGlyph } from "../../../components/ToneContourGlyph";
 import { ToneLegend } from "../../../components/ToneLegend";
 import { playAudioById, playToneExample, stopAudio } from "../../../lib/audio";
-import { loadRepetitionLevel, type PlaybackSpeed, type RepetitionLevel } from "../../../lib/display";
+import {
+  DIFFICULTY_INFO,
+  loadDifficulty,
+  loadRepetitionLevel,
+  type DifficultyLevel,
+  type PlaybackSpeed,
+  type RepetitionLevel,
+} from "../../../lib/display";
 import {
   buildPlayRound,
   buildRetryStep,
@@ -47,6 +54,8 @@ import {
 } from "../../../lib/sfx";
 import {
   awardRoundCompletion,
+  CERT_PASS_THRESHOLD,
+  certifyLevel,
   loadProgress,
   recordActivityXp,
   recordMistake,
@@ -58,7 +67,7 @@ import {
 import { pushProgress, pushStats } from "../../../lib/sync";
 import { parseJyutping, TONE_INFO } from "../../../lib/tone";
 import type { Tone, Verdict, VocabWord } from "../../../lib/types";
-import { levelMeta } from "../../../lib/vocab";
+import { levelMeta, wordsForLevel } from "../../../lib/vocab";
 
 const BLOCKED_ERRORS: RecognitionError[] = [
   "unsupported",
@@ -117,13 +126,21 @@ interface CompletionSummary {
   masteryPct: number;
   accomplished: boolean;
   newlyCertified: boolean;
+  isCertExam?: boolean;
+  certPassed?: boolean;
+  certScorePct?: number;
   missedWordIds: string[];
   mistakeNotes: RoundMistakeNote[];
 }
 
 function parseTrack(raw: string | null): SessionTrack {
-  if (raw === "tones" || raw === "dictation" || raw === "repeat") return raw;
+  if (raw === "tones" || raw === "dictation" || raw === "repeat" || raw === "cert") return raw;
   return "play";
+}
+
+function parseDifficultyParam(raw: string | null): DifficultyLevel | null {
+  if (raw === "beginner" || raw === "intermediate" || raw === "advanced") return raw;
+  return null;
 }
 
 function parseReps(raw: string | null): RepetitionLevel | null {
@@ -136,11 +153,16 @@ function parseReps(raw: string | null): RepetitionLevel | null {
 export function DictationSession({ level }: { level: number }) {
   const searchParams = useSearchParams();
   const track = parseTrack(searchParams.get("track"));
+  const isCert = track === "cert";
+  const skipToParam = searchParams.get("skipTo");
+  const skipToLevel = skipToParam ? Number(skipToParam) : null;
   const stageParam = searchParams.get("stage");
   const parsedStage = stageParam ? Number(stageParam) : null;
   const repsParam = parseReps(searchParams.get("reps"));
+  const difficultyParam = parseDifficultyParam(searchParams.get("difficulty"));
 
   const [steps, setSteps] = useState<ExerciseStep[] | null>(null);
+  const [difficulty, setDifficulty] = useState<DifficultyLevel>("beginner");
   const [lockedReason, setLockedReason] = useState<string | null>(null);
   const [currentStageNum, setCurrentStageNum] = useState<number>(1);
   const [index, setIndex] = useState(0);
@@ -156,6 +178,7 @@ export function DictationSession({ level }: { level: number }) {
   const [speed] = usePlaybackSpeed();
   const [textOnly, setTextOnly] = useState(false);
   const [showToneRef, setShowToneRef] = useState(false);
+  const [showDialogueHint, setShowDialogueHint] = useState(false);
 
   // Interactive step-local states
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
@@ -199,8 +222,10 @@ export function DictationSession({ level }: { level: number }) {
       focusWordIds?: string[];
     }) => {
       const progress = loadProgress();
+      const effectiveTrack = override?.track ?? track;
       const gate = getSceneGateStatus(level, progress);
-      if (!gate.unlocked) {
+      // Certification exams can be taken directly even on prerequisite scenes to skip ahead!
+      if (!gate.unlocked && effectiveTrack !== "cert") {
         setLockedReason(gate.blockedReason ?? `Complete Scene ${level - 1} to unlock this scene.`);
         setSteps([]);
         return;
@@ -219,12 +244,15 @@ export function DictationSession({ level }: { level: number }) {
           ? parsedStage
           : activeStageNumber(level, progress));
       const repsToRun = override?.reps ?? repsParam ?? loadRepetitionLevel();
+      const diffToRun = difficultyParam ?? loadDifficulty();
+      setDifficulty(diffToRun);
 
       setCurrentStageNum(stageToRun);
       const nextSteps = buildPlayRound(level, progress, {
-        track: override?.track ?? track,
+        track: effectiveTrack,
         stageNumber: stageToRun,
         reps: repsToRun,
+        difficulty: diffToRun,
         focusWordIds: override?.focusWordIds,
       });
 
@@ -240,12 +268,13 @@ export function DictationSession({ level }: { level: number }) {
       setCompletion(null);
       setSelectedOptionId(null);
       setPickedTileIds([]);
+      setShowDialogueHint(false);
       setAnswer("");
       setMicError(null);
       setMicErrorCode(null);
       lastAutoplayedIdRef.current = null;
     },
-    [level, parsedStage, repsParam, track]
+    [difficultyParam, level, parsedStage, repsParam, track]
   );
 
   useEffect(() => {
@@ -321,8 +350,9 @@ export function DictationSession({ level }: { level: number }) {
       else if (verdict === "partial") playPartialSfx();
       else playMissSfx();
 
-      const xpGained =
+      const baseXp =
         verdict === "correct" ? XP_PER_CORRECT : verdict === "partial" ? XP_PER_PARTIAL : 0;
+      const xpGained = Math.round(baseXp * DIFFICULTY_INFO[difficulty].xpMultiplier);
 
       let queuedRetry = false;
 
@@ -347,8 +377,9 @@ export function DictationSession({ level }: { level: number }) {
               ];
             });
           }
-          // Adaptive in-round retry: bring a missed phrase back once later in the round!
+          // Adaptive in-round retry on regular rounds (never during formal Certification Tests!)
           if (
+            !isCert &&
             verdict === "incorrect" &&
             options.allowInRoundRetry &&
             !retriedWordIdsRef.current.has(missedWord.id)
@@ -356,24 +387,35 @@ export function DictationSession({ level }: { level: number }) {
             retriedWordIdsRef.current.add(missedWord.id);
             queuedRetry = true;
             setSteps((prev) =>
-              prev ? [...prev, buildRetryStep(missedWord, options.retryKind ?? "listen-pick")] : prev
+              prev
+                ? [
+                    ...prev,
+                    buildRetryStep(
+                      missedWord,
+                      options.retryKind ?? "listen-pick",
+                      difficulty === "advanced"
+                    ),
+                  ]
+                : prev
             );
           }
         }
 
-        const current = loadProgress();
-        let next = options?.word
-          ? recordVerdict(current, options.word.id, verdict)
-          : recordActivityXp(current, verdict);
-        if (verdict !== "correct" && options?.diagnostic) {
-          next = recordMistake(next, options.diagnostic.record);
+        if (!isCert) {
+          const current = loadProgress();
+          let next = options?.word
+            ? recordVerdict(current, options.word.id, verdict)
+            : recordActivityXp(current, verdict);
+          if (verdict !== "correct" && options?.diagnostic) {
+            next = recordMistake(next, options.diagnostic.record);
+          }
+          saveProgress(next);
+          if (options?.word) {
+            pushProgress(options.word.id, next.words[options.word.id]);
+          }
+          pushStats(next.stats);
+          window.dispatchEvent(new Event(PROGRESS_EVENT));
         }
-        saveProgress(next);
-        if (options?.word) {
-          pushProgress(options.word.id, next.words[options.word.id]);
-        }
-        pushStats(next.stats);
-        window.dispatchEvent(new Event(PROGRESS_EVENT));
       }
 
       setFeedback({
@@ -381,7 +423,7 @@ export function DictationSession({ level }: { level: number }) {
         headline: options?.diagnostic ? options.diagnostic.headline : headline,
         detail: options?.diagnostic ? options.diagnostic.reason : detail,
         coachingTip: options?.diagnostic?.coachingTip,
-        xpGained: options?.noPenalty ? 0 : xpGained,
+        xpGained: options?.noPenalty || isCert ? 0 : xpGained,
         toneErrors: options?.extra?.toneErrors,
         heard: options?.extra?.heard,
         heardJyutping: options?.extra?.heardJyutping,
@@ -391,7 +433,7 @@ export function DictationSession({ level }: { level: number }) {
         queuedRetry,
       });
     },
-    []
+    [difficulty, isCert]
   );
 
   const advance = useCallback(() => {
@@ -404,6 +446,7 @@ export function DictationSession({ level }: { level: number }) {
     setFeedback(null);
     setSelectedOptionId(null);
     setPickedTileIds([]);
+    setShowDialogueHint(false);
     setAnswer("");
     setTextOnly(false);
 
@@ -412,42 +455,101 @@ export function DictationSession({ level }: { level: number }) {
     if (nextIdx >= steps.length) {
       const totalScored = tally.correct + tally.partial + tally.incorrect;
       const effectiveCorrect = tally.correct + tally.partial * 0.5;
-      const result = awardRoundCompletion(loadProgress(), level, effectiveCorrect, totalScored);
-      saveProgress(result.state);
-      pushStats(result.state.stats);
-      window.dispatchEvent(new Event(PROGRESS_EVENT));
-      playFanfareSfx();
 
-      // Check newly unlocked chronological stages, scenes & certification mastery!
-      const postGate = getSceneGateStatus(level, result.state);
-      const postUnlockedStages = getSceneStages(level, result.state).filter((s) => s.unlocked).length;
-      const unlockedStageNumber =
-        postUnlockedStages > preRoundUnlockedStagesRef.current ? postUnlockedStages : null;
-      const postNextSceneUnlocked =
-        level < 6 ? getSceneGateStatus(level + 1, result.state).unlocked : false;
-      const unlockedNextScene = !preRoundNextSceneUnlockedRef.current && postNextSceneUnlocked;
-      const newlyCertified = !preRoundAccomplishedRef.current && postGate.accomplished;
+      if (isCert) {
+        const scoreRatio = totalScored > 0 ? effectiveCorrect / totalScored : 0;
+        const certScorePct = Math.round(scoreRatio * 100);
+        const certPassed = totalScored > 0 && scoreRatio >= CERT_PASS_THRESHOLD;
+        const currentProgress = loadProgress();
 
-      setCompletion({
-        stars: result.stars,
-        newlyStamped: result.newlyStamped,
-        bonusXp: result.bonusXp,
-        totalRoundXp: sessionXp + result.bonusXp,
-        streakDays: result.state.stats.streakDays,
-        unlockedStageNumber,
-        unlockedNextScene,
-        masteryPct: postGate.mastery,
-        accomplished: postGate.accomplished,
-        newlyCertified,
-        missedWordIds,
-        mistakeNotes,
-      });
+        if (certPassed) {
+          const certified = certifyLevel(currentProgress, level, wordsForLevel);
+          saveProgress(certified.state);
+          for (const wordId of certified.certifiedWordIds) {
+            if (certified.state.words[wordId]) {
+              pushProgress(wordId, certified.state.words[wordId]);
+            }
+          }
+          pushStats(certified.state.stats);
+          window.dispatchEvent(new Event(PROGRESS_EVENT));
+          playFanfareSfx();
+
+          setCompletion({
+            stars: 3,
+            newlyStamped: true,
+            bonusXp: certified.bonusXp,
+            totalRoundXp: certified.bonusXp,
+            streakDays: certified.state.stats.streakDays,
+            unlockedStageNumber: null,
+            unlockedNextScene: level < 6,
+            masteryPct: 100,
+            accomplished: true,
+            newlyCertified: true,
+            isCertExam: true,
+            certPassed: true,
+            certScorePct,
+            missedWordIds,
+            mistakeNotes,
+          });
+        } else {
+          playMissSfx();
+          const curGate = getSceneGateStatus(level, currentProgress);
+          setCompletion({
+            stars: 1,
+            newlyStamped: false,
+            bonusXp: 0,
+            totalRoundXp: 0,
+            streakDays: currentProgress.stats.streakDays,
+            unlockedStageNumber: null,
+            unlockedNextScene: false,
+            masteryPct: curGate.mastery,
+            accomplished: curGate.accomplished,
+            newlyCertified: false,
+            isCertExam: true,
+            certPassed: false,
+            certScorePct,
+            missedWordIds,
+            mistakeNotes,
+          });
+        }
+      } else {
+        const result = awardRoundCompletion(loadProgress(), level, effectiveCorrect, totalScored);
+        saveProgress(result.state);
+        pushStats(result.state.stats);
+        window.dispatchEvent(new Event(PROGRESS_EVENT));
+        playFanfareSfx();
+
+        // Check newly unlocked chronological stages, scenes & certification mastery!
+        const postGate = getSceneGateStatus(level, result.state);
+        const postUnlockedStages = getSceneStages(level, result.state).filter((s) => s.unlocked).length;
+        const unlockedStageNumber =
+          postUnlockedStages > preRoundUnlockedStagesRef.current ? postUnlockedStages : null;
+        const postNextSceneUnlocked =
+          level < 6 ? getSceneGateStatus(level + 1, result.state).unlocked : false;
+        const unlockedNextScene = !preRoundNextSceneUnlockedRef.current && postNextSceneUnlocked;
+        const newlyCertified = !preRoundAccomplishedRef.current && postGate.accomplished;
+
+        setCompletion({
+          stars: result.stars,
+          newlyStamped: result.newlyStamped,
+          bonusXp: result.bonusXp,
+          totalRoundXp: sessionXp + result.bonusXp,
+          streakDays: result.state.stats.streakDays,
+          unlockedStageNumber,
+          unlockedNextScene,
+          masteryPct: postGate.mastery,
+          accomplished: postGate.accomplished,
+          newlyCertified,
+          missedWordIds,
+          mistakeNotes,
+        });
+      }
     }
     setIndex(nextIdx);
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
-  }, [index, level, missedWordIds, mistakeNotes, sessionXp, steps, tally]);
+  }, [index, isCert, level, missedWordIds, mistakeNotes, sessionXp, steps, tally]);
 
   const completeIntroStep = useCallback(
     (word: VocabWord) => {
@@ -502,7 +604,7 @@ export function DictationSession({ level }: { level: number }) {
       }
 
       const num = Number(event.key);
-      if (num >= 1 && num <= 4) {
+      if (num >= 1 && num <= 6) {
         const optionIdx = num - 1;
         if (step.kind === "listen-pick" || step.kind === "pick-cantonese") {
           const opt = step.options[optionIdx];
@@ -694,13 +796,25 @@ export function DictationSession({ level }: { level: number }) {
         </div>
 
         <h1 className="text-2xl font-black text-stone-900 dark:text-stone-100">
-          Round Complete! 🎉
+          {summary.isCertExam
+            ? summary.certPassed
+              ? `🎓 ${standard.cefr} Certification Passed!`
+              : "Almost There!"
+            : "Round Complete! 🎉"}
         </h1>
-        <p className="mt-1 text-sm font-bold text-rose-600 dark:text-rose-400">
-          hou2 sai1 lei6 aa3!{" "}
-          <span className="font-han font-normal text-stone-500 dark:text-stone-400">好犀利呀</span>{" "}
-          <span className="font-medium text-stone-500 dark:text-stone-400">(Awesome job!)</span>
-        </p>
+        {summary.isCertExam ? (
+          <p className="mt-1 text-sm font-bold text-stone-600 dark:text-stone-300">
+            {summary.certPassed
+              ? `You scored ${summary.certScorePct ?? 100}% — Scene ${level} is now 100% certified!`
+              : `You scored ${summary.certScorePct ?? 0}% (need ${Math.round(CERT_PASS_THRESHOLD * 100)}% to certify and skip ahead).`}
+          </p>
+        ) : (
+          <p className="mt-1 text-sm font-bold text-rose-600 dark:text-rose-400">
+            hou2 sai1 lei6 aa3!{" "}
+            <span className="font-han font-normal text-stone-500 dark:text-stone-400">好犀利呀</span>{" "}
+            <span className="font-medium text-stone-500 dark:text-stone-400">(Awesome job!)</span>
+          </p>
+        )}
 
         <div className="mt-4 grid grid-cols-3 gap-2">
           <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-3 dark:border-slate-700 dark:bg-slate-800">
@@ -837,7 +951,43 @@ export function DictationSession({ level }: { level: number }) {
 
         {/* Clean Progressive Actions: 1 Primary CTA + 1 Quiet Secondary Link */}
         <div className="mt-6 flex flex-col gap-2.5">
-          {nextUnlockedStage ? (
+          {summary.isCertExam && summary.certPassed ? (
+            (() => {
+              const targetSkip =
+                skipToLevel && skipToLevel > level && skipToLevel <= 6
+                  ? skipToLevel
+                  : level < 6
+                    ? level + 1
+                    : null;
+              const targetMeta = targetSkip ? levelMeta(targetSkip) : null;
+              const targetStd = targetSkip ? getSceneStandard(targetSkip) : null;
+              return targetMeta && targetStd ? (
+                <Link
+                  href={`/levels/${targetMeta.level}`}
+                  data-testid="skip-next-level-btn"
+                  className="inline-flex min-h-[50px] w-full items-center justify-center rounded-xl border-b-4 border-emerald-700 bg-emerald-600 px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-emerald-500 active:translate-y-0.5 active:border-b-0"
+                >
+                  Skip to Scene {targetMeta.level}: {targetMeta.name} ({targetStd.cefr}) →
+                </Link>
+              ) : (
+                <Link
+                  href="/"
+                  className="inline-flex min-h-[50px] w-full items-center justify-center rounded-xl border-b-4 border-emerald-700 bg-emerald-600 px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-emerald-500 active:translate-y-0.5 active:border-b-0"
+                >
+                  All Levels Certified — Back to Home 🏆
+                </Link>
+              );
+            })()
+          ) : summary.isCertExam && !summary.certPassed ? (
+            <button
+              type="button"
+              data-testid="retake-cert-btn"
+              onClick={() => startNewRound({ track: "cert" })}
+              className="min-h-[50px] w-full rounded-xl border-b-4 border-rose-700 bg-rose-600 px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0"
+            >
+              Retake {standard.cefr} Cert Test ▶
+            </button>
+          ) : nextUnlockedStage ? (
             <button
               type="button"
               data-testid="continue-next-stage-btn"
@@ -907,11 +1057,17 @@ export function DictationSession({ level }: { level: number }) {
   if (!step) return null;
 
   const progressPct = Math.round((index / steps.length) * 100);
+  const hideTileGloss = isCert || difficulty !== "beginner";
+  const hideLiteralHints = isCert || difficulty !== "beginner";
+  const hideDialoguePromptEnglish = isCert || difficulty !== "beginner";
+  const hideDialogueOptionEnglish = isCert || difficulty === "advanced";
 
   return (
     <div
       data-testid="session-container"
       data-step-kind={step.kind}
+      data-difficulty={difficulty}
+      data-track={track}
       className={feedback ? "pb-44" : "pb-6"}
     >
       {/* Top Session Bar */}
@@ -923,18 +1079,34 @@ export function DictationSession({ level }: { level: number }) {
           ✕ {meta ? `${meta.emoji} ${meta.name}` : `Scene ${level}`}
         </Link>
 
-        <div className="flex items-center gap-2">
-          {combo >= 2 ? (
+        <div className="flex items-center gap-1.5">
+          {isCert ? (
             <span
-              data-testid="combo-badge"
-              className="animate-pop rounded-full bg-orange-100 px-2.5 py-0.5 text-orange-700 dark:bg-orange-950 dark:text-orange-300"
+              data-testid="cert-exam-badge"
+              className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-extrabold text-rose-700 dark:bg-rose-950/70 dark:text-rose-300"
             >
-              🔥 {combo} streak!
+              🎓 {standard.cefr} Cert Test · {tally.correct}/{steps.length}
             </span>
-          ) : null}
-          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-            +{sessionXp} XP
-          </span>
+          ) : (
+            <>
+              {difficulty !== "beginner" ? (
+                <span className="rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-extrabold text-violet-800 dark:bg-violet-950/70 dark:text-violet-300">
+                  {DIFFICULTY_INFO[difficulty].badge}
+                </span>
+              ) : null}
+              {combo >= 2 ? (
+                <span
+                  data-testid="combo-badge"
+                  className="animate-pop rounded-full bg-orange-100 px-2.5 py-0.5 text-orange-700 dark:bg-orange-950 dark:text-orange-300"
+                >
+                  🔥 {combo} streak!
+                </span>
+              ) : null}
+              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                +{sessionXp} XP
+              </span>
+            </>
+          )}
           <span className="text-stone-400">
             {index + 1}/{steps.length}
           </span>
@@ -1147,7 +1319,7 @@ export function DictationSession({ level }: { level: number }) {
               <h2 className="mt-1 text-lg font-black text-stone-900 sm:text-xl dark:text-stone-100">
                 &ldquo;{step.word.english}&rdquo;
               </h2>
-              {step.word.literal ? (
+              {step.word.literal && !hideLiteralHints ? (
                 <p className="mt-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
                   Literally: &ldquo;{step.word.literal}&rdquo;
                 </p>
@@ -1358,7 +1530,7 @@ export function DictationSession({ level }: { level: number }) {
               <h2 className="mt-1 text-lg font-black text-stone-900 dark:text-stone-100">
                 &ldquo;{step.word.english}&rdquo;
               </h2>
-              {step.word.literal ? (
+              {step.word.literal && !hideLiteralHints ? (
                 <p className="mt-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
                   Word order hint: &ldquo;{step.word.literal}&rdquo;
                 </p>
@@ -1402,9 +1574,11 @@ export function DictationSession({ level }: { level: number }) {
                       <span className="block text-sm font-extrabold text-violet-900 dark:text-violet-200">
                         {tile.jyutping}
                       </span>
-                      <span className="block text-[11px] font-semibold text-violet-700 dark:text-violet-300">
-                        {tile.english}
-                      </span>
+                      {!hideTileGloss ? (
+                        <span className="block text-[11px] font-semibold text-violet-700 dark:text-violet-300">
+                          {tile.english}
+                        </span>
+                      ) : null}
                       <span className="block font-han text-[11px] text-violet-500/80 dark:text-violet-400/80">
                         {tile.traditional}
                       </span>
@@ -1437,9 +1611,11 @@ export function DictationSession({ level }: { level: number }) {
                     <span className="block text-sm font-extrabold text-stone-900 dark:text-stone-100">
                       {tile.jyutping}
                     </span>
-                    <span className="block text-[11px] font-semibold text-stone-600 dark:text-stone-300">
-                      {tile.english}
-                    </span>
+                    {!hideTileGloss ? (
+                      <span className="block text-[11px] font-semibold text-stone-600 dark:text-stone-300">
+                        {tile.english}
+                      </span>
+                    ) : null}
                     <span className="block font-han text-[11px] text-stone-400 dark:text-stone-500">
                       {tile.traditional}
                     </span>
@@ -1536,12 +1712,22 @@ export function DictationSession({ level }: { level: number }) {
                 <p className="mt-1 font-han text-sm text-stone-500 dark:text-stone-400">
                   {step.dialogue.promptTraditional}
                 </p>
-                <p
-                  data-testid="dialogue-english-prompt"
-                  className="mt-2 border-t border-emerald-200/80 pt-1.5 text-xs font-semibold text-stone-700 dark:border-emerald-900 dark:text-stone-300"
-                >
-                  &ldquo;{step.dialogue.promptEnglish}&rdquo;
-                </p>
+                {!hideDialoguePromptEnglish || showDialogueHint || feedback ? (
+                  <p
+                    data-testid="dialogue-english-prompt"
+                    className="mt-2 border-t border-emerald-200/80 pt-1.5 text-xs font-semibold text-stone-700 dark:border-emerald-900 dark:text-stone-300"
+                  >
+                    &ldquo;{step.dialogue.promptEnglish}&rdquo;
+                  </p>
+                ) : !isCert ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowDialogueHint(true)}
+                    className="mt-2 text-xs font-semibold text-emerald-700 underline dark:text-emerald-400"
+                  >
+                    Show English translation
+                  </button>
+                ) : null}
               </div>
             </div>
 
@@ -1588,10 +1774,16 @@ export function DictationSession({ level }: { level: number }) {
                         {opt.jyutping}
                       </p>
                       <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
-                        <span className="font-han">{opt.traditional}</span> ·{" "}
-                        <span className="font-semibold text-stone-700 dark:text-stone-300">
-                          {opt.english}
-                        </span>
+                        <span className="font-han">{opt.traditional}</span>
+                        {!hideDialogueOptionEnglish || feedback ? (
+                          <>
+                            {" "}
+                            ·{" "}
+                            <span className="font-semibold text-stone-700 dark:text-stone-300">
+                              {opt.english}
+                            </span>
+                          </>
+                        ) : null}
                       </p>
                     </div>
                   </button>

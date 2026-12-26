@@ -9,9 +9,15 @@ import { PROGRESS_EVENT } from "../../components/SyncInit";
 import { playAudioById, playWord } from "../../lib/audio";
 import { AUTH_EVENT } from "../../lib/auth";
 import {
+  DIFFICULTIES,
+  DIFFICULTY_EVENT,
+  DIFFICULTY_INFO,
+  loadDifficulty,
   loadRepetitionLevel,
   REP_EVENT,
+  saveDifficulty,
   saveRepetitionLevel,
+  type DifficultyLevel,
   type RepetitionLevel,
 } from "../../lib/display";
 import {
@@ -40,6 +46,7 @@ export function LevelBrowser({ level }: { level: number }) {
   const [progress, setProgress] = useState<ProgressState>(EMPTY);
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [reps, setReps] = useState<RepetitionLevel>(1);
+  const [difficulty, setDifficulty] = useState<DifficultyLevel>("beginner");
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [showDialogues, setShowDialogues] = useState(false);
   const [speed] = usePlaybackSpeed();
@@ -47,15 +54,19 @@ export function LevelBrowser({ level }: { level: number }) {
   useEffect(() => {
     const refresh = () => setProgress(loadProgress());
     const refreshReps = () => setReps(loadRepetitionLevel());
+    const refreshDiff = () => setDifficulty(loadDifficulty());
     refresh();
     refreshReps();
+    refreshDiff();
     window.addEventListener(PROGRESS_EVENT, refresh);
     window.addEventListener(AUTH_EVENT, refresh);
     window.addEventListener(REP_EVENT, refreshReps);
+    window.addEventListener(DIFFICULTY_EVENT, refreshDiff);
     return () => {
       window.removeEventListener(PROGRESS_EVENT, refresh);
       window.removeEventListener(AUTH_EVENT, refresh);
       window.removeEventListener(REP_EVENT, refreshReps);
+      window.removeEventListener(DIFFICULTY_EVENT, refreshDiff);
     };
   }, []);
 
@@ -96,12 +107,25 @@ export function LevelBrowser({ level }: { level: number }) {
           </h1>
           <p className="mt-2 text-sm text-stone-600 dark:text-stone-300">{gate.blockedReason}</p>
           {gate.prevLevel ? (
-            <Link
-              href={`/levels/${gate.prevLevel}`}
-              className="mt-5 inline-flex min-h-[48px] items-center justify-center rounded-2xl border-b-4 border-rose-700 bg-rose-600 px-6 py-3 text-sm font-extrabold text-white transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0"
-            >
-              Continue Scene {gate.prevLevel} →
-            </Link>
+            <div className="mt-5 flex flex-col gap-2.5">
+              <Link
+                href={`/levels/${gate.prevLevel}/session?track=cert&skipTo=${level}`}
+                data-testid="locked-scene-cert-btn"
+                className="inline-flex min-h-[50px] w-full items-center justify-center rounded-2xl border-b-4 border-rose-700 bg-rose-600 px-5 py-3 text-sm font-extrabold text-white transition hover:bg-rose-500 active:translate-y-0.5 active:border-b-0"
+              >
+                🎓 Take {getSceneStandard(gate.prevLevel).cefr} Cert Test to Skip Here →
+              </Link>
+              <p className="text-[11px] text-stone-500 dark:text-stone-400">
+                Score 80%+ on the 10-question exam to certify prerequisite levels and unlock Scene{" "}
+                {level} right away.
+              </p>
+              <Link
+                href={`/levels/${gate.prevLevel}`}
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border-2 border-stone-200 bg-white px-5 py-2 text-xs font-bold text-stone-700 hover:bg-stone-50 dark:border-slate-700 dark:bg-slate-800 dark:text-stone-200"
+              >
+                Or continue Scene {gate.prevLevel} normally →
+              </Link>
+            </div>
           ) : null}
         </section>
       </main>
@@ -205,6 +229,7 @@ export function LevelBrowser({ level }: { level: number }) {
           <div className="min-w-0">
             <span className="block text-sm font-extrabold leading-tight">
               ▶ {nextAction.label}
+              {difficulty !== "beginner" ? ` · ${DIFFICULTY_INFO[difficulty].badge}` : ""}
             </span>
             <span className="mt-0.5 block truncate text-[11px] font-medium text-rose-100">
               {nextAction.sublabel}
@@ -215,8 +240,22 @@ export function LevelBrowser({ level }: { level: number }) {
           </span>
         </Link>
 
-        {/* Quiet Optional Drawer for Speed, Round Length & Specialty Drills */}
-        <div className="mt-3">
+        {/* Clean 1-line Cert Test Skip Option for learners who already know this level */}
+        {!gate.accomplished ? (
+          <Link
+            href={`/levels/${level}/session?track=cert`}
+            data-testid="take-cert-test-link"
+            className="mt-2.5 flex min-h-[40px] w-full items-center justify-between rounded-xl border border-amber-200 bg-amber-50/60 px-3.5 py-2 text-xs font-bold text-stone-700 transition hover:border-amber-400 hover:bg-amber-50 dark:border-slate-700 dark:bg-slate-800/70 dark:text-stone-200"
+          >
+            <span>🎓 Already know this level? Take {standard.cefr} Cert Test to skip ahead</span>
+            <span className="shrink-0 font-extrabold text-amber-800 dark:text-amber-300">
+              Test out →
+            </span>
+          </Link>
+        ) : null}
+
+        {/* Quiet Optional Drawer for Difficulty, Speed, Round Length & Specialty Drills */}
+        <div className="mt-2.5">
           <button
             type="button"
             data-testid="more-practice-toggle"
@@ -224,7 +263,9 @@ export function LevelBrowser({ level }: { level: number }) {
             onClick={() => setShowMoreOptions((v) => !v)}
             className="flex min-h-[38px] w-full items-center justify-between rounded-lg px-2 text-xs font-bold text-stone-500 transition hover:bg-stone-100/80 hover:text-stone-800 dark:text-stone-400 dark:hover:bg-slate-800 dark:hover:text-stone-200"
           >
-            <span>More practice options (speed, drills)</span>
+            <span>
+              More practice options ({DIFFICULTY_INFO[difficulty].label}, speed, drills)
+            </span>
             <span>{showMoreOptions ? "▴" : "▾"}</span>
           </button>
 
@@ -233,6 +274,40 @@ export function LevelBrowser({ level }: { level: number }) {
               data-testid="more-practice-drawer"
               className="animate-pop mt-2 space-y-3 rounded-xl border border-stone-200 bg-stone-50/70 p-3 dark:border-slate-800 dark:bg-slate-950/60"
             >
+              <div>
+                <span className="mb-1.5 block text-xs font-bold text-stone-600 dark:text-stone-300">
+                  Exercise difficulty
+                </span>
+                <div
+                  className="grid grid-cols-3 gap-1.5 rounded-lg bg-stone-200/70 p-1 dark:bg-slate-900"
+                  role="group"
+                  aria-label="Exercise difficulty"
+                >
+                  {DIFFICULTIES.map((diff) => (
+                    <button
+                      key={diff}
+                      type="button"
+                      data-testid={`difficulty-${diff}`}
+                      aria-pressed={difficulty === diff}
+                      onClick={() => {
+                        saveDifficulty(diff);
+                        setDifficulty(diff);
+                      }}
+                      className={`min-h-[38px] rounded-md px-2 py-1 text-xs font-bold transition ${
+                        difficulty === diff
+                          ? "bg-white text-stone-900 shadow-sm dark:bg-slate-800 dark:text-stone-100"
+                          : "text-stone-500 hover:text-stone-800 dark:text-stone-400"
+                      }`}
+                    >
+                      {DIFFICULTY_INFO[diff].badge}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1.5 text-[11px] text-stone-500 dark:text-stone-400">
+                  {DIFFICULTY_INFO[difficulty].summary}
+                </p>
+              </div>
+
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold text-stone-600 dark:text-stone-300">
                   Audio speed

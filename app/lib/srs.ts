@@ -18,6 +18,8 @@ export const DEFAULT_SESSION_SIZE = 8;
 export const XP_PER_CORRECT = 10;
 export const XP_PER_PARTIAL = 5;
 export const XP_ROUND_BONUS = 20;
+export const XP_CERT_BONUS = 50;
+export const CERT_PASS_THRESHOLD = 0.8;
 
 const EMPTY_STATS: LifetimeStats = {
   sessions: 0,
@@ -246,6 +248,63 @@ export function awardRoundCompletion(
     now
   );
   return { state: { ...state, stats }, stars, newlyStamped, bonusXp };
+}
+
+/**
+ * Certifies a level (and any prerequisite levels 1..level) at 100% mastery (Box 5/5)
+ * after the learner passes the Certification Test, allowing them to skip ahead cleanly.
+ */
+export function certifyLevel(
+  state: ProgressState,
+  level: number,
+  getLevelWords: (lvl: number) => VocabWord[],
+  now = new Date()
+): { state: ProgressState; certifiedWordIds: string[]; bonusXp: number } {
+  const words = { ...state.words };
+  const certifiedWordIds: string[] = [];
+  const stampsSet = new Set(state.stats.stamps);
+  const sceneStars = { ...state.stats.sceneStars };
+  const certifiedIdSet = new Set<string>();
+
+  for (let lvl = 1; lvl <= level; lvl += 1) {
+    stampsSet.add(lvl);
+    sceneStars[lvl] = Math.max(sceneStars[lvl] ?? 0, 3);
+    for (const word of getLevelWords(lvl)) {
+      certifiedIdSet.add(word.id);
+      const existing = words[word.id];
+      if (!existing || existing.box < MASTERED_BOX) {
+        words[word.id] = {
+          box: MASTERED_BOX,
+          dueAt: addDays(now, BOX_INTERVALS[MASTERED_BOX]),
+          correctCount: Math.max(existing?.correctCount ?? 0, MASTERED_BOX),
+          incorrectCount: existing?.incorrectCount ?? 0,
+          lastSeenAt: now.toISOString(),
+          updatedAt: now.toISOString(),
+        };
+        certifiedWordIds.push(word.id);
+      }
+    }
+  }
+
+  const bonusXp = XP_CERT_BONUS;
+  const stats = bumpStreakAndXp(
+    {
+      ...state.stats,
+      sessions: state.stats.sessions + 1,
+      stamps: Array.from(stampsSet).sort((a, b) => a - b),
+      sceneStars,
+    },
+    bonusXp,
+    now
+  );
+
+  const mistakes = (state.mistakes ?? []).filter((m) => !certifiedIdSet.has(m.wordId));
+
+  return {
+    state: { words, stats, mistakes },
+    certifiedWordIds,
+    bonusXp,
+  };
 }
 
 function shuffle<T>(items: T[]): T[] {

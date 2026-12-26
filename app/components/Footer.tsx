@@ -5,8 +5,8 @@ import { usePathname } from "next/navigation";
 
 export function Footer() {
   const pathname = usePathname();
-  // Hide footer during active learning sessions to keep the viewport focused and scroll-free.
-  if (pathname?.includes("/session")) return null;
+  // Hide footer during active learning sessions & placement evaluation to keep the viewport scroll-free.
+  if (pathname?.includes("/session") || pathname?.startsWith("/placement")) return null;
 
   return (
     <footer className="mt-10 border-t border-stone-200/80 pt-5 text-xs leading-relaxed text-stone-500 dark:border-slate-800 dark:text-stone-400">

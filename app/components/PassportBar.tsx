@@ -18,6 +18,8 @@ export function PassportBar({
   const standing = currentProficiencyStanding(progress);
   const nextAction = getGlobalNextAction(progress);
   const goalPct = Math.min(100, Math.round((dailyXp / Math.max(1, dailyGoal)) * 100));
+  const isFirstTimeLearner =
+    progress.stats.sessions === 0 && Object.keys(progress.words).length === 0;
 
   return (
     <section
@@ -97,6 +99,17 @@ export function PassportBar({
           →
         </span>
       </Link>
+
+      {isFirstTimeLearner ? (
+        <Link
+          href="/placement"
+          data-testid="first-time-placement-link"
+          className="mt-2.5 flex min-h-[42px] w-full items-center justify-between rounded-xl border border-amber-300/90 bg-white/85 px-3.5 py-2 text-xs font-bold text-stone-700 transition hover:border-rose-300 hover:bg-rose-50/40 dark:border-slate-700 dark:bg-slate-800/80 dark:text-stone-200"
+        >
+          <span>🧭 Already know some Cantonese? Take a 2-min Placement Evaluation</span>
+          <span className="shrink-0 font-extrabold text-rose-600 dark:text-rose-400">Start →</span>
+        </Link>
+      ) : null}
     </section>
   );
 }

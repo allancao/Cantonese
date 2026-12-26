@@ -72,3 +72,59 @@ export function saveRepetitionLevel(level: RepetitionLevel): void {
   }
   window.dispatchEvent(new Event(REP_EVENT));
 }
+
+/**
+ * Exercise difficulty levels:
+ * - beginner: Full English translations, word glosses on tiles, literal hints, 4 tone choices.
+ * - intermediate: Hides tile word glosses & literal hints, tap-to-reveal chat translations, adds dictation.
+ * - advanced: Harder distractors, all 6 tones, minimal English hints before answering, 2x dictation + speaking.
+ */
+export const DIFFICULTIES = ["beginner", "intermediate", "advanced"] as const;
+export type DifficultyLevel = (typeof DIFFICULTIES)[number];
+
+export const DIFFICULTY_INFO: Record<
+  DifficultyLevel,
+  { label: string; badge: string; summary: string; xpMultiplier: number }
+> = {
+  beginner: {
+    label: "Beginner",
+    badge: "🌱 Beginner",
+    summary: "Full English hints, word glosses on tiles, 4 tone choices",
+    xpMultiplier: 1,
+  },
+  intermediate: {
+    label: "Intermediate",
+    badge: "⚡ Intermediate",
+    summary: "No tile glosses, tap-to-reveal chat English, +dictation (+25% XP)",
+    xpMultiplier: 1.25,
+  },
+  advanced: {
+    label: "Advanced",
+    badge: "🔥 Advanced",
+    summary: "Hard distractors, all 6 tones, minimal English hints, +2 dictations (+50% XP)",
+    xpMultiplier: 1.5,
+  },
+};
+
+const DIFFICULTY_KEY = "jyutplay:difficulty";
+export const DIFFICULTY_EVENT = "jyutplay:difficulty-changed";
+
+export function loadDifficulty(): DifficultyLevel {
+  if (typeof window === "undefined") return "beginner";
+  try {
+    const raw = window.localStorage.getItem(DIFFICULTY_KEY);
+    if (raw === "intermediate" || raw === "advanced") return raw;
+    return "beginner";
+  } catch {
+    return "beginner";
+  }
+}
+
+export function saveDifficulty(difficulty: DifficultyLevel): void {
+  try {
+    window.localStorage.setItem(DIFFICULTY_KEY, difficulty);
+  } catch {
+    // Preference only
+  }
+  window.dispatchEvent(new Event(DIFFICULTY_EVENT));
+}

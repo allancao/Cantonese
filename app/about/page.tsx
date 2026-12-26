@@ -83,6 +83,24 @@ export default function AboutPage() {
               automatic Mastery Rounds until every phrase reaches 5/5 (100%) to certify each
               CEFR/ACTFL level.
             </li>
+            <li>
+              <strong>Certification Tests &amp; Placement Evaluation:</strong> Already know a
+              level? Take any level&apos;s 10-question <strong>Certification Test</strong> (80% to
+              pass) to certify it at 100% and skip straight ahead—or take the{" "}
+              <Link
+                href="/placement"
+                className="font-semibold text-rose-600 underline dark:text-rose-400"
+              >
+                Adaptive Placement Evaluation
+              </Link>{" "}
+              to triangulate your exact CEFR starting level.
+            </li>
+            <li>
+              <strong>3 Difficulty Modes:</strong> Switch between <strong>Beginner</strong> (full
+              English glosses &amp; hints), <strong>Intermediate</strong> (active recall +
+              dictation), and <strong>Advanced</strong> (harder distractors, all 6 tones, minimal
+              English crutches) inside any scene&apos;s practice options.
+            </li>
           </ul>
         </section>
 

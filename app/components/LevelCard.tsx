@@ -84,7 +84,9 @@ export function LevelCard({
               Open →
             </span>
           ) : (
-            <span className="text-[11px] font-semibold text-stone-400">Locked</span>
+            <span className="text-[11px] font-bold text-amber-700 dark:text-amber-400">
+              Test out →
+            </span>
           )}
         </div>
 
@@ -132,13 +134,14 @@ export function LevelCard({
 
   if (!gate.unlocked) {
     return (
-      <div
+      <Link
+        href={`/levels/${meta.level}`}
         data-testid={`scene-card-${meta.level}`}
         data-locked="true"
-        className="rounded-2xl border-2 border-dashed border-stone-200 bg-stone-50/80 p-4 dark:border-slate-800 dark:bg-slate-900/50"
+        className="block rounded-2xl border-2 border-dashed border-stone-200 bg-stone-50/80 p-4 transition hover:border-amber-300 hover:bg-amber-50/40 dark:border-slate-800 dark:bg-slate-900/50 dark:hover:border-slate-600"
       >
         {content}
-      </div>
+      </Link>
     );
   }
 

@@ -83,18 +83,33 @@ test.describe("JyutPlay Standards, Chronological Gates, 50% Speed & Repetition",
     await expect(page.getByTestId("scene-card-1")).toHaveAttribute("data-locked", "false");
     await expect(page.getByTestId("scene-card-2")).toHaveAttribute("data-locked", "true");
 
-    // Direct navigation to locked Scene 2 shows gate guard
+    // Direct navigation to locked Scene 2 shows gate guard with Cert Test skip option
     await page.goto("/levels/2");
     await expect(page.getByTestId("scene-locked-gate")).toBeVisible();
+    await expect(page.getByTestId("locked-scene-cert-btn")).toBeVisible();
+
+    // Adaptive placement evaluation intro loads cleanly for first-time users
+    await page.goto("/placement");
+    await expect(page.getByTestId("placement-intro")).toBeVisible();
+    await page.getByTestId("placement-start-btn").click();
+    await expect(page.getByTestId("placement-session")).toBeVisible();
+    await expect(page.getByTestId("placement-probe-badge")).toContainText("L3");
 
     // Scene 1 Explorer: clear mastery explanation, Stage 1 unlocked, Stage 2 locked
     await page.goto("/levels/1");
     await expect(page.getByTestId("mastery-explainer")).toContainText("0→5");
+    await expect(page.getByTestId("take-cert-test-link")).toBeVisible();
     await expect(page.getByTestId("phrase-stage-1")).toHaveAttribute("data-unlocked", "true");
     await expect(page.getByTestId("phrase-stage-2")).toHaveAttribute("data-unlocked", "false");
 
-    // Extra speed/drill options stay neatly tucked inside the optional drawer
+    // Extra difficulty/speed/drill options stay neatly tucked inside the optional drawer
     await page.getByTestId("more-practice-toggle").click();
+    await page.getByTestId("difficulty-intermediate").click();
+    await expect(page.getByTestId("difficulty-intermediate")).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    await page.getByTestId("difficulty-beginner").click();
     const speedBtn = page.getByTestId("slow-speed-btn");
     await expect(speedBtn).toHaveAttribute("data-speed", "1");
     await speedBtn.click();

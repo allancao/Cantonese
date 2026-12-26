@@ -34,7 +34,20 @@ export function categoriesForLevel(level: number): { name: string; words: VocabW
   return groups;
 }
 
-export function pickDistractors(target: VocabWord, count = 3): VocabWord[] {
+function phoneticSimilarityScore(target: VocabWord, candidate: VocabWord): number {
+  let score = 0;
+  if (candidate.category === target.category) score += 3;
+  const targetSyls = target.jyutping.toLowerCase().split(/\s+/).filter(Boolean);
+  const candSyls = candidate.jyutping.toLowerCase().split(/\s+/).filter(Boolean);
+  if (targetSyls.length === candSyls.length) score += 2;
+  const targetBases = new Set(targetSyls.map((s) => s.replace(/[1-6]$/, "")));
+  for (const s of candSyls) {
+    if (targetBases.has(s.replace(/[1-6]$/, ""))) score += 3;
+  }
+  return score;
+}
+
+export function pickDistractors(target: VocabWord, count = 3, hard = false): VocabWord[] {
   const sameLevel = WORDS.filter(
     (w) => w.level === target.level && w.id !== target.id && w.english !== target.english
   );
@@ -51,10 +64,22 @@ export function pickDistractors(target: VocabWord, count = 3): VocabWord[] {
     return copy;
   };
 
+  const orderedSame = hard
+    ? shuffle(sameLevel).sort(
+        (a, b) => phoneticSimilarityScore(target, b) - phoneticSimilarityScore(target, a)
+      )
+    : shuffle(sameLevel);
+
+  const orderedOther = hard
+    ? shuffle(otherLevels).sort(
+        (a, b) => phoneticSimilarityScore(target, b) - phoneticSimilarityScore(target, a)
+      )
+    : shuffle(otherLevels);
+
   const chosen: VocabWord[] = [];
   const seenEnglish = new Set<string>([target.english]);
 
-  for (const candidate of [...shuffle(sameLevel), ...shuffle(otherLevels)]) {
+  for (const candidate of [...orderedSame, ...orderedOther]) {
     if (chosen.length >= count) break;
     if (seenEnglish.has(candidate.english)) continue;
     seenEnglish.add(candidate.english);

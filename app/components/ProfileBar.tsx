@@ -232,6 +232,14 @@ export function ProfileBar({ progress }: { progress: ProgressState }) {
                   Edit name &amp; avatar
                 </button>
                 <Link
+                  href="/placement"
+                  onClick={() => setOpen(false)}
+                  data-testid="menu-placement-link"
+                  className="inline-flex min-h-[40px] items-center rounded-xl border border-stone-200 px-3 text-xs font-bold text-stone-700 hover:bg-stone-50 dark:border-slate-700 dark:text-stone-200 dark:hover:bg-slate-800"
+                >
+                  🧭 Placement test
+                </Link>
+                <Link
                   href="/sync"
                   onClick={() => setOpen(false)}
                   className="inline-flex min-h-[40px] items-center rounded-xl border border-stone-200 px-3 text-xs font-bold text-stone-700 hover:bg-stone-50 dark:border-slate-700 dark:text-stone-200 dark:hover:bg-slate-800"
